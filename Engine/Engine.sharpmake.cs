@@ -7,6 +7,7 @@ using Sharpmake;
 [module: Sharpmake.Include("Build/Module/Module.sharpmake.cs")]
 [module: Sharpmake.Include("Source/Core/Core.sharpmake.cs")]
 [module: Sharpmake.Include("Source/Launch/Launch.sharpmake.cs")]
+[module: Sharpmake.Include("ThirdParty/ThirdParty.sharpmake.cs")]
 
 
 [Sharpmake.Generate]
@@ -45,6 +46,10 @@ public class EngineProject : ModuleProject
         conf.ProjectPath = @"[project.SharpmakeCsPath]\Intermediate\ProjectFiles";
         conf.TargetPath = @"[project.SharpmakeCsPath]\Binaries\[target.Platform]\[conf.Name]";
         conf.IntermediatePath = @"[project.SharpmakeCsPath]\Intermediate\Build\[project.Name]\[target.Platform]\[conf.Name]";
+
+        // GLFW provides the native window and input layer.
+        conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\ThirdParty\glfw\include");
+        conf.AddPrivateDependency<GlfwProject>(target);
 
 
         //conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\Source");

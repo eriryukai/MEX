@@ -1,6 +1,7 @@
 #pragma once
 #include <memory>
 class Engine;
+class IWindow;
 
 struct ApplicationSpecification
 {
@@ -25,4 +26,5 @@ private:
 	static Application* s_Instance;
 	std::unique_ptr<Engine> GEngine;
 	bool bIsApplicationRunning = true;
+	std::unique_ptr<IWindow> m_Window;
 };
