@@ -1,1 +1,0 @@
-// Copyright (c) CreationArt. All Rights Reserved.
