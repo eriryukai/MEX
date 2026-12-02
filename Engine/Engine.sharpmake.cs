@@ -23,9 +23,8 @@ public class EngineProject : ModuleProject
 
         SourceRootPath = @"[project.SharpmakeCsPath]\Source";
 
-        // Added for c++20 module support. Currently, sharpmake doesnt properly support c++20 modules. So at least, this will recognize the module extensions
-        SourceFilesExtensions.Add(".ixx");
-        SourceFilesCompileExtensions.Add(".ixx");
+        EnableCppModules = true;
+
         // "All Modules Are Public" from the VC++ Directories project page
         CustomProperties.Add("AllProjectBMIsArePublic", "false");
         // PublicModuleDirectories: "Public C++ Module Directories" from the VC++ Directories project page
