@@ -50,7 +50,8 @@ public class EngineProject : ModuleProject
         // GLFW provides the native window and input layer.
         conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\ThirdParty\glfw\include");
         conf.AddPrivateDependency<GlfwProject>(target);
-
+        conf.AddPrivateDependency<ChocProject>(target);
+        conf.AddPrivateDependency<NFDExtendedProject>(target);
 
         //conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\Source");
         //conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\ThirdParty");

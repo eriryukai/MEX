@@ -73,18 +73,12 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _
 		LocalFree(argv);
 	}
 
-	__try
-	{
-		ApplicationSpecification Spec;
-		Application* app = new Application(Spec);
-		app->Initialize();
-		app->Tick();
-		app->Uninitialize();
-		delete app;
-	}
-	__except (EXCEPTION_EXECUTE_HANDLER)
-	{
-	}
+	ApplicationSpecification Spec;
+	Application* app = new Application(Spec);
+	app->Initialize();
+	app->Tick();
+	app->Uninitialize();
+	delete app;
 	return 0;
 }
 
