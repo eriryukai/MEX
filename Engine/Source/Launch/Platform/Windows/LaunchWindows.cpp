@@ -73,9 +73,19 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _
 		LocalFree(argv);
 	}
 
-	ApplicationSpecification Spec;
-	Application* app = new Application(Spec);
-	app->Initialize();
+	void* PlatformData = static_cast<void*>(hInstance);
+
+	ApplicationSpecification Specification;
+	Specification.Window.SetTitle("MortarEngine");
+	Specification.Window.SetWidth(1280);
+	Specification.Window.SetHeight(720);
+	Specification.Window.SetStartMaximized(true);
+	Specification.Window.SetResizable(true);
+	Specification.Window.SetDecorated(true);
+	Specification.VSync = true;
+	Specification.bEnabledImGui = true;
+	Application* app = new Application(Specification);
+	app->Initialize(PlatformData);
 	app->Tick();
 	app->Uninitialize();
 	delete app;
