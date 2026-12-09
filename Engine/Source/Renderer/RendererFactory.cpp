@@ -14,6 +14,17 @@
 #include <dxgidebug.h>
 #pragma comment(lib, "dxguid.lib")
 #endif
+
+
+#define STB_IMAGE_IMPLEMENTATION
+#include <stb_image.h>
+
+#define TINYOBJLOADER_IMPLEMENTATION
+#include <tiny_obj_loader.h>
+
+const std::string  MODEL_PATH = "Content/VikingRoom/viking_room.obj";
+const std::string  TEXTURE_PATH = "Content/VikingRoom/viking_room.png";
+
 using Microsoft::WRL::ComPtr;
 
 RendererFactory::RendererFactory()
@@ -312,6 +323,18 @@ bool RendererFactory::IsRHIValid() const
 D3D12_CPU_DESCRIPTOR_HANDLE RendererFactory::GetCurrentBackBufferRtv() const
 {
 	return CD3DX12_CPU_DESCRIPTOR_HANDLE(m_SwapChainRtvHeap->GetCPUDescriptorHandleForHeapStart(), m_FrameIndex, m_SwapChainRtvDescriptorSize);
+}
+
+void RendererFactory::CreateVertexBuffer()
+{
+}
+
+void RendererFactory::CreateIndexBuffer()
+{
+}
+
+void RendererFactory::CreateTexture()
+{
 }
 
 void RendererFactory::BeginFrame()

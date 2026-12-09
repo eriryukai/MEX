@@ -100,6 +100,9 @@ public class EngineProject : ModuleProject
         conf.AddPrivateDependency<DirectX12Project>(thirdPartyTarget);
         conf.AddPublicDependency<ImGuiProject>(thirdPartyTarget);
         conf.AddPrivateDependency<YamlCppProject>(thirdPartyTarget);
+        conf.AddPrivateDependency<TinyObjLoaderProject>(thirdPartyTarget);
+        conf.AddPrivateDependency<GLMProject>(thirdPartyTarget);
+        conf.AddPrivateDependency<StbProject>(thirdPartyTarget);
 
         //conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\Source");
         //conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\ThirdParty");
@@ -107,6 +110,7 @@ public class EngineProject : ModuleProject
         // Platform defines for the multi-platform entry point (Launch.cpp).
         if (target.Platform == Platform.win64)
         {
+            conf.Defines.Add("NOMINMAX");
             conf.Defines.Add("MORTAR_PLATFORM_WINDOWS");
             conf.ExportDefines.Add("MORTAR_PLATFORM_WINDOWS");
         }

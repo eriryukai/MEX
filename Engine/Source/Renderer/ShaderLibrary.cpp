@@ -1,27 +1,18 @@
 #include "ShaderLibrary.h"
-#include "GraphicUtility.h"
-#include <filesystem>
+#include "FileSystem.h"
 
-namespace
-{
-	// Where the build puts the compiled shaders: "<exe dir>/Shaders/DXIL/<Name>_<EntryPoint>.dxil".
-	std::filesystem::path GetShaderPath(const std::string& Name, const std::string& EntryPoint)
-	{
-		const std::string FileName = Name + "_" + EntryPoint + ".dxil";
-		return GraphicUtility::ExecutableDirectory() / "Shaders" / "DXIL" / FileName;
-	}
-}
+#include <fstream>
 
-std::vector<uint8_t> ShaderLibrary::Load(const std::string& name, const std::string& entryPoint) const
+std::vector<uint8_t> ShaderLibrary::Load(const std::string& Name, const std::string& EntryPoint) const
 {
-	return GraphicUtility::ReadBinary(GetShaderPath(name, entryPoint));
+	return FileSystem::ReadBinary(FileSystem::GetShaderPath(Name, EntryPoint));
 }
 
 bool ShaderLibrary::TryLoad(const std::string& Name, const std::string& EntryPoint, std::vector<uint8_t>& OutBytes) const
 {
 	OutBytes.clear();
 
-	std::ifstream File(GetShaderPath(Name, EntryPoint), std::ios::binary | std::ios::ate);
+	std::ifstream File(FileSystem::GetShaderPath(Name, EntryPoint), std::ios::binary | std::ios::ate);
 	if (!File)
 	{
 		return false;

@@ -5,5 +5,6 @@ public class RendererModule : Module
 {
     public RendererModule()
     {
+        AddDependency<CoreModule>();
     }
 }

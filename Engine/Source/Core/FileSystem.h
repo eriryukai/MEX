@@ -14,6 +14,9 @@
 
 #include <functional>
 #include <filesystem>
+#include <string>
+#include <vector>
+#include <cstdint>
 
 enum class FileStatus
 {
@@ -33,6 +36,13 @@ public:
 	static bool MoveFile(const std::filesystem::path& filepath, const std::filesystem::path& dest);
 	static bool CopyFile(const std::filesystem::path& filepath, const std::filesystem::path& dest);
 	static bool IsDirectory(const std::filesystem::path& filepath);
+
+	static std::filesystem::path ExecutableDirectory();
+
+	// Where the build puts the compiled shaders: "<exe dir>/Shaders/DXIL/<Name>_<EntryPoint>.dxil".
+	static std::filesystem::path GetShaderPath(const std::string& Name, const std::string& EntryPoint);
+
+	static std::vector<uint8_t> ReadBinary(const std::filesystem::path& path);
 
 	static FileStatus TryOpenFile(const std::filesystem::path& filepath);
 

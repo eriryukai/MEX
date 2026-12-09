@@ -80,4 +80,12 @@ protected:
 
 	UINT m_Width = 0;
 	UINT m_Height = 0;
+
+	////////////////////////////////////////////
+	/// Asset API
+	///////////////////////////////////////////
+	
+	void CreateVertexBuffer();
+	void CreateIndexBuffer();
+	void CreateTexture();
 };

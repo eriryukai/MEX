@@ -251,3 +251,81 @@ public class YamlCppProject : Project
         conf.Defines.Add("_CRT_SECURE_NO_WARNINGS");
     }
 }
+
+[Export]
+public class GLMProject : Project
+{
+    public GLMProject()
+    {
+        Name = "glm";
+
+        SourceFilesExtensions.Clear();
+        IsFileNameToLower = false;
+        IsTargetFileNameToLower = false;
+
+        AddTargets(new Target(
+            Platform.win64,
+            DevEnv.vs2026,
+            Optimization.Debug | Optimization.Release | Optimization.Retail
+        ));
+    }
+
+    [Configure()]
+    public void ConfigureAll(Configuration conf, Target target)
+    {
+        conf.SolutionFolder = "ThirdParty";
+        conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\glm");
+    }
+}
+
+[Export]
+public class TinyObjLoaderProject : Project
+{
+    public TinyObjLoaderProject()
+    {
+        Name = "TinyObjLoader";
+
+        SourceFilesExtensions.Clear();
+        IsFileNameToLower = false;
+        IsTargetFileNameToLower = false;
+
+        AddTargets(new Target(
+            Platform.win64,
+            DevEnv.vs2026,
+            Optimization.Debug | Optimization.Release | Optimization.Retail
+        ));
+    }
+
+    [Configure]
+    public void ConfigureAll(Configuration conf, Target target)
+    {
+        conf.SolutionFolder = "ThirdParty";
+        conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\tinyobjloader");
+    }
+}
+
+[Export]
+public class StbProject : Project
+{
+    public StbProject()
+    {
+        Name = "stb";
+
+        SourceFilesExtensions.Clear();
+        IsFileNameToLower = false;
+        IsTargetFileNameToLower = false;
+
+        AddTargets(new Target(
+            Platform.win64,
+            DevEnv.vs2026,
+            Optimization.Debug | Optimization.Release | Optimization.Retail
+        ));
+    }
+
+    [Configure]
+    public void ConfigureAll(Configuration conf, Target target)
+    {
+        conf.SolutionFolder = "ThirdParty";
+        conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\stb");
+    }
+}
