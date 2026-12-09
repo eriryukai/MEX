@@ -17,6 +17,7 @@ public:
 
 	void SetVSyncEnabled(bool bEnabled);
 
+	void InitializeDebugLayerAndGPUValidation();
 	void CreateDevice(const LUID* adapterLuid = nullptr);
 	void CreateCommandQueue();
 	void CreateSwapChain();
@@ -52,7 +53,7 @@ protected:
 	D3D12_CPU_DESCRIPTOR_HANDLE GetCurrentBackBufferRtv() const;
 
 	static const UINT FrameCount = 2;
-
+	UINT dxgiFactoryFlags = 0;
 	Window* m_Window = nullptr;
 
 	// Pipeline objects.

@@ -10,6 +10,10 @@
 
 #include "OS/Window/Window.h"
 
+#if (_DEBUG)
+#include <dxgidebug.h>
+#pragma comment(lib, "dxguid.lib")
+#endif
 using Microsoft::WRL::ComPtr;
 
 RendererFactory::RendererFactory()
@@ -23,6 +27,10 @@ RendererFactory::~RendererFactory()
 
 void RendererFactory::Initialize()
 {
+#if defined(_DEBUG)
+	InitializeDebugLayerAndGPUValidation();
+#endif
+
 	CreateDevice();
 	CreateCommandQueue();
 	CreateSwapChain();
@@ -68,6 +76,46 @@ void RendererFactory::UnInitialize()
 	m_Window = nullptr;
 }
 
+#if (_DEBUG)
+void RendererFactory::InitializeDebugLayerAndGPUValidation()
+{
+	Microsoft::WRL::ComPtr<ID3D12Debug> debugInterface;
+	if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugInterface))))
+	{
+		debugInterface->EnableDebugLayer();
+
+		Microsoft::WRL::ComPtr<ID3D12Debug1> debugInterface1;
+		if (SUCCEEDED((debugInterface->QueryInterface(IID_PPV_ARGS(&debugInterface1)))))
+		{
+			debugInterface1->SetEnableGPUBasedValidation(true);
+		}
+	}
+	else
+	{
+		std::print("WARNING:  Unable to enable D3D12 debug validation layer\n");
+	}
+
+	Microsoft::WRL::ComPtr<IDXGIInfoQueue> dxgiInfoQueue;
+	if (SUCCEEDED(DXGIGetDebugInterface1(0, IID_PPV_ARGS(dxgiInfoQueue.GetAddressOf()))))
+	{
+		dxgiFactoryFlags = DXGI_CREATE_FACTORY_DEBUG;
+
+		dxgiInfoQueue->SetBreakOnSeverity(DXGI_DEBUG_ALL, DXGI_INFO_QUEUE_MESSAGE_SEVERITY_ERROR, true);
+		dxgiInfoQueue->SetBreakOnSeverity(DXGI_DEBUG_ALL, DXGI_INFO_QUEUE_MESSAGE_SEVERITY_CORRUPTION, true);
+
+		DXGI_INFO_QUEUE_MESSAGE_ID hide[] =
+		{
+			80 /* IDXGISwapChain::GetContainingOutput: The swapchain's adapter does not control the output on which the swapchain's window resides. */,
+		};
+		DXGI_INFO_QUEUE_FILTER filter = {};
+		filter.DenyList.NumIDs = _countof(hide);
+		filter.DenyList.pIDList = hide;
+		dxgiInfoQueue->AddStorageFilterEntries(DXGI_DEBUG_DXGI, &filter);
+	}
+
+}
+#endif
+
 void RendererFactory::SetWindowDimensions(UINT Width, UINT Height)
 {
 	m_Width = Width;
@@ -86,19 +134,6 @@ void RendererFactory::SetVSyncEnabled(bool bEnabled)
 
 void RendererFactory::CreateDevice(const LUID* adapterLuid)
 {
-	UINT dxgiFactoryFlags = 0;
-
-#if defined(_DEBUG)
-	{
-		ComPtr<ID3D12Debug> debugController;
-		if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugController))))
-		{
-			debugController->EnableDebugLayer();
-			dxgiFactoryFlags |= DXGI_CREATE_FACTORY_DEBUG;
-		}
-	}
-#endif
-
 	HRESULT hr = CreateDXGIFactory2(dxgiFactoryFlags, IID_PPV_ARGS(&m_Factory));
 	if (FAILED(hr))
 	{
