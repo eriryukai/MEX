@@ -4,6 +4,9 @@
 
 #include "WindowTypes.h"
 
+#include <functional>
+#include <string>
+
 class Window
 {
 public:
@@ -28,6 +31,18 @@ public:
 
 	uint32_t GetWidth() const;
 	uint32_t GetHeight() const;
+
+	void SetTitle(const std::string& InTitle);
+
+	void Maximize();
+	void Restore();
+	void Minimize();
+	bool IsMaximized() const;
+
+	// For a window created without decoration (WindowSpecification::SetDecorated(false)) the
+	// application draws the title bar itself. The callback tells the OS whether a point of the
+	// window (in window coordinates) is on that title bar, i.e. whether it drags the window.
+	void SetTitlebarHitTestCallback(std::function<bool(int X, int Y)> InCallback);
 
 private:
 	void* m_NativeHandle = nullptr;

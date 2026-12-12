@@ -54,6 +54,13 @@ public abstract class ModuleProject : Project
     private readonly HashSet<Type> _moduleTypes = new HashSet<Type>();
 
     protected ModuleProject()
+        : this(typeof(Target))
+    {
+    }
+
+    // For projects whose targets are not Sharpmake's plain Target (see EngineTarget).
+    protected ModuleProject(Type targetType)
+        : base(targetType)
     {
         // Show each module's sharpmake script next to its sources.
         NoneExtensions.Add(".sharpmake.cs");

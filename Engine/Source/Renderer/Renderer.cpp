@@ -15,7 +15,7 @@ Renderer::~Renderer()
 	UnInitialize();
 }
 
-void Renderer::Initialize(Window* window)
+void Renderer::Initialize(Window* window, bool bEnableImGui)
 {
 	if (IsInitialized())
 	{
@@ -34,11 +34,15 @@ void Renderer::Initialize(Window* window)
 	}
 
 	// The overlay borrows the window and the RHI's device/queue. It owns its own SRV heap.
-	if (window)
+	if (window && bEnableImGui)
 	{
 		ImGuiSpecification ImGuiSpec;
 		ImGuiSpec.bEnabledKeyboardControls = true;
+		ImGuiSpec.bEnabledDocking = true;
+#ifndef MORTAR_WITH_EDITOR
+		// Placeholder UI for the runtime, which has none of its own yet. The editor draws its own.
 		ImGuiSpec.bShowDemoWindow = true;
+#endif
 		ImGuiSpec.WindowHandle = window->GetNativeHandle();
 		ImGuiSpec.Device = m_RendererFactory->GetDevice();
 		ImGuiSpec.CommandQueue = m_RendererFactory->GetCommandQueue();
@@ -100,15 +104,29 @@ void Renderer::Present()
 	}
 }
 
-void Renderer::RenderImGui()
+bool Renderer::IsImGuiEnabled() const
 {
-	if (!m_ImGuiRenderer || !m_ImGuiRenderer->IsInitialized() || !m_RendererFactory)
+	return m_ImGuiRenderer && m_ImGuiRenderer->IsInitialized() && m_RendererFactory;
+}
+
+void Renderer::BeginImGui()
+{
+	if (!IsImGuiEnabled())
 	{
 		return;
 	}
 
 	m_ImGuiRenderer->BeginFrame();
 	m_ImGuiRenderer->Render();
+}
+
+void Renderer::EndImGui()
+{
+	if (!IsImGuiEnabled())
+	{
+		return;
+	}
+
 	m_ImGuiRenderer->EndFrame(m_RendererFactory->GetCommandList());
 }
 

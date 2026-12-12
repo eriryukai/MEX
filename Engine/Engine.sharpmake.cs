@@ -5,8 +5,10 @@ using System.Text.RegularExpressions;
 using Sharpmake;
 
 [module: Sharpmake.Include("Build/Module/Module.sharpmake.cs")]
+[module: Sharpmake.Include("Build/Target/EngineTarget.sharpmake.cs")]
 [module: Sharpmake.Include("Source/Core/Core.sharpmake.cs")]
 [module: Sharpmake.Include("Source/Launch/Launch.sharpmake.cs")]
+[module: Sharpmake.Include("Source/Project/Project.sharpmake.cs")]
 [module: Sharpmake.Include("Source/Renderer/Renderer.sharpmake.cs")]
 [module: Sharpmake.Include("ThirdParty/ThirdParty.sharpmake.cs")]
 
@@ -14,13 +16,10 @@ using Sharpmake;
 public class EngineProject : ModuleProject
 {
     public EngineProject()
+        : base(typeof(EngineTarget))
     {
         Name = "Engine";
-        AddTargets(new Target(
-            Platform.win64,
-            DevEnv.vs2026,
-            Optimization.Debug | Optimization.Release | Optimization.Retail
-        ));
+        AddTargets(EngineTarget.GameTargets, EngineTarget.EditorTargets);
 
         SourceRootPath = @"[project.SharpmakeCsPath]\Source";
 
@@ -36,6 +35,7 @@ public class EngineProject : ModuleProject
 
         AddModule<CoreModule>();
         AddModule<LaunchModule>();
+        AddModule<ProjectModule>();
         AddModule<RendererModule>();
 
         AddShaderSources(Path.Combine(SharpmakeCsPath, "Shaders"));
@@ -63,24 +63,43 @@ public class EngineProject : ModuleProject
     }
 
     [Configure()]
-    public void ConfigureAll(Configuration conf, Target target)
+    public void ConfigureAll(Configuration conf, EngineTarget target)
     {
         conf.SolutionFolder = "Engine";
         conf.ProjectFileName = "[project.Name]_[target.Platform]";
         conf.ProjectPath = @"[project.SharpmakeCsPath]\Intermediate\ProjectFiles";
-        conf.TargetPath = @"[project.SharpmakeCsPath]\Binaries\[target.Platform]\[conf.Name]";
-        conf.IntermediatePath = @"[project.SharpmakeCsPath]\Intermediate\Build\[project.Name]\[target.Platform]\[conf.Name]";
+        conf.TargetPath = @"[project.SharpmakeCsPath]\Binaries\[target.Platform]\[target.FolderName]";
+        conf.IntermediatePath = @"[project.SharpmakeCsPath]\Intermediate\Build\[project.Name]\[target.Platform]\[target.FolderName]";
+
+        if (target.BuildType == BuildType.Editor)
+        {
+            conf.Output = Configuration.OutputType.Lib;
+
+            conf.Defines.Add("MORTAR_WITH_EDITOR");
+            conf.ExportDefines.Add("MORTAR_WITH_EDITOR");
+        }
+        else
+        {
+            if (target.Platform == Platform.win64)
+                conf.Options.Add(Options.Vc.Linker.SubSystem.Windows);
+
+            BuildShaderPipeline(conf);
+        }
 
         // Nuget Dependencies
         conf.ReferencesByNuGetPackage.Add("Microsoft.Direct3D.D3D12", "1.621.0");
 
+        // Third party libraries are built once per optimization, whatever the build type.
+        Target thirdPartyTarget = target.ToThirdPartyTarget();
+
         // GLFW provides the native window and input layer.
         conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\ThirdParty\glfw\include");
-        conf.AddPrivateDependency<GlfwProject>(target);
-        conf.AddPrivateDependency<ChocProject>(target);
-        conf.AddPrivateDependency<NFDExtendedProject>(target);
-        conf.AddPrivateDependency<DirectX12Project>(target);
-        conf.AddPrivateDependency<ImGuiProject>(target);
+        conf.AddPrivateDependency<GlfwProject>(thirdPartyTarget);
+        conf.AddPrivateDependency<ChocProject>(thirdPartyTarget);
+        conf.AddPrivateDependency<NFDExtendedProject>(thirdPartyTarget);
+        conf.AddPrivateDependency<DirectX12Project>(thirdPartyTarget);
+        conf.AddPublicDependency<ImGuiProject>(thirdPartyTarget);
+        conf.AddPrivateDependency<YamlCppProject>(thirdPartyTarget);
 
         //conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\Source");
         //conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\ThirdParty");
@@ -89,23 +108,32 @@ public class EngineProject : ModuleProject
         if (target.Platform == Platform.win64)
         {
             conf.Defines.Add("MORTAR_PLATFORM_WINDOWS");
-            conf.Options.Add(Options.Vc.Linker.SubSystem.Windows);
+            conf.ExportDefines.Add("MORTAR_PLATFORM_WINDOWS");
         }
         else if (target.Platform == Platform.linux)
         {
             conf.Defines.Add("MORTAR_PLATFORM_LINUX");
+            conf.ExportDefines.Add("MORTAR_PLATFORM_LINUX");
         }
+
+        string configurationDefine = "MORTAR_CONFIGURATION_RETAIL";
+        if (target.Optimization == Optimization.Debug)
+            configurationDefine = "MORTAR_CONFIGURATION_DEBUG";
+        else if (target.Optimization == Optimization.Release)
+            configurationDefine = "MORTAR_CONFIGURATION_RELEASE";
+        conf.Defines.Add(configurationDefine);
+        conf.ExportDefines.Add(configurationDefine);
 
         //conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\Source\Public");
         //conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\Source\Private");
 
         conf.Options.Add(Options.Vc.General.PlatformToolset.v145);
         conf.Options.Add(Options.Vc.Compiler.CppLanguageStandard.Latest);
-        
-        BuildShaderPipeline(conf);
+        // yaml-cpp and std::filesystem report errors by throwing.
+        conf.Options.Add(Options.Vc.Compiler.Exceptions.Enable);
     }
 
-    void BuildShaderPipeline(Configuration conf)
+    public static void BuildShaderPipeline(Configuration conf)
     {
         /* Compile every shader before each build of the executable, so the runtime shader
          * library can load the compiled blobs from next to it:

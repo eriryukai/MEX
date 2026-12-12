@@ -2,6 +2,7 @@
 // macro-cleanup block can undef CreateDirectory/DeleteFile/MoveFile/CopyFile.
 #ifdef MORTAR_PLATFORM_WINDOWS
 #include <windows.h>
+#include <shlobj.h>
 #endif
 
 #include "FileSystem.h"
@@ -21,6 +22,16 @@
 #endif
 
 #include <format>
+#include <string>
+
+#ifndef HZ_HEADLESS
+// NFD hands paths back as UTF-8, while std::filesystem::path reads a plain char string in the
+// active code page, which would corrupt any path with characters outside of it.
+static std::filesystem::path PathFromUtf8(const char* Utf8Path)
+{
+	return std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(Utf8Path)));
+}
+#endif
 
 std::filesystem::path FileSystem::GetWorkingDirectory()
 {
@@ -267,7 +278,7 @@ std::filesystem::path FileSystem::OpenFileDialog(const std::initializer_list<Fil
 
 	switch (result)
 	{
-		case NFD_OKAY: return filePath.get();
+		case NFD_OKAY: return PathFromUtf8(filePath.get());
 		case NFD_CANCEL: return "";
 		case NFD_ERROR:
 		{
@@ -285,7 +296,7 @@ std::filesystem::path FileSystem::OpenFolderDialog(const char* initialFolder)
 
 	switch (result)
 	{
-		case NFD_OKAY: return filePath.get();
+		case NFD_OKAY: return PathFromUtf8(filePath.get());
 		case NFD_CANCEL: return "";
 		case NFD_ERROR:
 		{
@@ -303,7 +314,7 @@ std::filesystem::path FileSystem::SaveFileDialog(const std::initializer_list<Fil
 
 	switch (result)
 	{
-		case NFD_OKAY: return filePath.get();
+		case NFD_OKAY: return PathFromUtf8(filePath.get());
 		case NFD_CANCEL: return "";
 		case NFD_ERROR:
 		{
@@ -314,3 +325,32 @@ std::filesystem::path FileSystem::SaveFileDialog(const std::initializer_list<Fil
 	}
 }
 #endif
+
+std::filesystem::path FileSystem::GetPersistentStoragePath()
+{
+#ifdef MORTAR_PLATFORM_WINDOWS
+	static std::filesystem::path s_PersistentStoragePath;
+	if (!s_PersistentStoragePath.empty())
+		return s_PersistentStoragePath;
+
+	// Per-user application data that roams with the user profile: %APPDATA%\MortarEngine
+	PWSTR roamingFilePath = nullptr;
+	const HRESULT result = SHGetKnownFolderPath(FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, NULL, &roamingFilePath);
+	if (result != S_OK)
+	{
+		CoTaskMemFree(roamingFilePath);
+		return std::filesystem::path();
+	}
+
+	s_PersistentStoragePath = roamingFilePath;
+	CoTaskMemFree(roamingFilePath);
+	s_PersistentStoragePath /= "MortarEngine";
+
+	std::error_code errorCode;
+	std::filesystem::create_directories(s_PersistentStoragePath, errorCode);
+
+	return s_PersistentStoragePath;
+#else
+	return std::filesystem::path();
+#endif
+}

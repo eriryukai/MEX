@@ -1,0 +1,5 @@
+Project:
+  Name: EOC
+  AssetDirectory: Content
+  AutoSave: false
+  AutoSaveInterval: 300

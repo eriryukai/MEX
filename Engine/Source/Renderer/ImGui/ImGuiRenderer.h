@@ -14,6 +14,7 @@ struct ImGuiSpecification
 {
 	bool bEnabledKeyboardControls = false;
 	bool bEnabledGamepadControls = false;
+	bool bEnabledDocking = false;
 	bool bShowDemoWindow = false;
 	void* WindowHandle = nullptr;
 
@@ -45,6 +46,8 @@ protected:
 	virtual void DrawDemoUserInterface();
 
 	void SetupStyles();
+	void SetupFonts();
+	void SetDarkThemeV2Colors();
 	bool InitializeBackend();
 	bool LoadPrecompiledShaders();
 

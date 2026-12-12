@@ -6,7 +6,7 @@ class Subsystem
 {
 public:
 	Subsystem();
-	~Subsystem();
+	virtual ~Subsystem();
 
 	virtual void Initialize(SubsystemCollections& collection);
 	virtual void Tick(float DeltaTime);

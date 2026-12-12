@@ -92,3 +92,49 @@ uint32_t Window::GetHeight() const
 {
 	return m_Spec.GetHeight();
 }
+
+void Window::SetTitle(const std::string& InTitle)
+{
+	m_Spec.SetTitle(InTitle);
+
+#if MORTAR_PLATFORM_WINDOWS
+	GLFWWindow::SetTitle(m_NativeHandle, InTitle);
+#endif
+}
+
+void Window::Maximize()
+{
+#if MORTAR_PLATFORM_WINDOWS
+	GLFWWindow::Maximize(m_NativeHandle);
+#endif
+}
+
+void Window::Restore()
+{
+#if MORTAR_PLATFORM_WINDOWS
+	GLFWWindow::Restore(m_NativeHandle);
+#endif
+}
+
+void Window::Minimize()
+{
+#if MORTAR_PLATFORM_WINDOWS
+	GLFWWindow::Minimize(m_NativeHandle);
+#endif
+}
+
+bool Window::IsMaximized() const
+{
+#if MORTAR_PLATFORM_WINDOWS
+	return GLFWWindow::IsMaximized(m_NativeHandle);
+#else
+	return false;
+#endif
+}
+
+void Window::SetTitlebarHitTestCallback(std::function<bool(int X, int Y)> InCallback)
+{
+#if MORTAR_PLATFORM_WINDOWS
+	GLFWWindow::SetTitlebarHitTestCallback(std::move(InCallback));
+#endif
+}
