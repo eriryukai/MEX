@@ -1,5 +1,7 @@
 #include "ImGui/ImGuiRenderer.h"
 
+#include "ShaderLibrary.h"
+
 #include <print>
 
 ImGuiRenderer::ImGuiRenderer()
@@ -145,6 +147,24 @@ bool ImGuiRenderer::InitializeBackend()
 	InitInfo.SrvDescriptorAllocFn = &ImGuiRenderer::SrvDescriptorAlloc;
 	InitInfo.SrvDescriptorFreeFn = &ImGuiRenderer::SrvDescriptorFree;
 
+	// Draw ImGui with the shaders authored in Engine/Shaders/ImGui.cs when the build left their
+	// blobs next to the executable. Without them imgui_impl_dx12 compiles its built-in HLSL.
+	const bool bHasPrecompiledShaders = LoadPrecompiledShaders();
+#if defined(IMGUI_IMPL_DX12_HAS_PRECOMPILED_SHADERS)
+	if (bHasPrecompiledShaders)
+	{
+		InitInfo.VertexShaderBytecode = VertexShaderBytecode.data();
+		InitInfo.VertexShaderBytecodeSize = VertexShaderBytecode.size();
+		InitInfo.PixelShaderBytecode = PixelShaderBytecode.data();
+		InitInfo.PixelShaderBytecodeSize = PixelShaderBytecode.size();
+		// Register spaces of the generated HLSL: Yotsuba puts [register("b0")] in space0,
+		// [register("t0")] in space1 and [register("s0")] in space2.
+		InitInfo.ConstantBufferRegisterSpace = 0;
+		InitInfo.TextureRegisterSpace = 1;
+		InitInfo.SamplerRegisterSpace = 2;
+	}
+#endif
+
 	if (!ImGui_ImplDX12_Init(&InitInfo))
 	{
 		std::print("[ImGuiRenderer] ImGui_ImplDX12_Init failed.\n");
@@ -153,7 +173,56 @@ bool ImGuiRenderer::InitializeBackend()
 		return false;
 	}
 
+#if defined(IMGUI_IMPL_DX12_HAS_PRECOMPILED_SHADERS)
+	if (bHasPrecompiledShaders)
+	{
+		// Build the pipeline now rather than on the first frame, so this reports the shaders that really
+		// draw: imgui_impl_dx12 falls back to its built-in HLSL when the device rejects the blobs.
+		const bool bDeviceObjectsCreated = ImGui_ImplDX12_CreateDeviceObjects();
+		if (!bDeviceObjectsCreated)
+		{
+			std::print("[ImGuiRenderer] Warning: ImGui_ImplDX12_CreateDeviceObjects failed. imgui_impl_dx12 tries again on the first frame.\n");
+		}
+		else if (ImGui_ImplDX12_IsUsingPrecompiledShaders())
+		{
+			std::print("[ImGuiRenderer] ImGui is drawn with the Yotsuba shaders (ImGui_VSMain.dxil {} bytes, ImGui_PSMain.dxil {} bytes).\n",
+				VertexShaderBytecode.size(), PixelShaderBytecode.size());
+		}
+		else
+		{
+			std::print("[ImGuiRenderer] Warning: the device rejected the Yotsuba ImGui shaders. ImGui is drawn with the built-in imgui_impl_dx12 shaders.\n");
+		}
+	}
+#endif
+
 	return true;
+}
+
+// Reads the blobs the build compiled from Engine/Shaders/ImGui.cs into "<exe dir>/Shaders/DXIL".
+// Both are needed. A missing or empty one means: use the built-in shaders.
+bool ImGuiRenderer::LoadPrecompiledShaders()
+{
+	VertexShaderBytecode.clear();
+	PixelShaderBytecode.clear();
+
+#if defined(IMGUI_IMPL_DX12_HAS_PRECOMPILED_SHADERS)
+	ShaderLibrary Library;
+	const bool bLoaded = Library.TryLoad("ImGui", "VSMain", VertexShaderBytecode)
+		&& Library.TryLoad("ImGui", "PSMain", PixelShaderBytecode);
+	if (!bLoaded)
+	{
+		VertexShaderBytecode.clear();
+		PixelShaderBytecode.clear();
+		std::print("[ImGuiRenderer] Warning: Yotsuba ImGui shaders not loaded (Shaders/DXIL/ImGui_VSMain.dxil or ImGui_PSMain.dxil is missing or empty). ImGui is drawn with the built-in imgui_impl_dx12 shaders.\n");
+		return false;
+	}
+
+	return true;
+#else
+	// A stock imgui_impl_dx12 compiles its own HLSL and has no way to take shader bytecode.
+	std::print("[ImGuiRenderer] Warning: this imgui_impl_dx12 does not accept precompiled shaders. ImGui is drawn with its built-in shaders.\n");
+	return false;
+#endif
 }
 
 bool ImGuiRenderer::CreateSrvHeap()

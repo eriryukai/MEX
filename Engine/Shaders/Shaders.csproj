@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    MEX shaders, written once in C# with YotsubaShader (Engine\ThirdParty\YotsubaShader).
+    Every .cs file beside this project is a shader source (first one: ImGui.cs).
+
+    This project is not part of MEX.slnx: the Engine project lists the shader sources in its Shaders
+    folder. It exists because the Yotsuba compiler takes a C# project as its input. Open it on its own
+    in Visual Studio or VS Code to edit shaders with IntelliSense and the Yotsuba analyzer.
+
+    Building this project only compiles the C# and runs the Yotsuba analyzer. HLSL and DXIL are
+    produced by the MexBuildShaders target of Shaders.targets, which Engine\Shaders\BuildShaders.bat
+    runs from the pre-build event of the Engine project.
+
+    MEX entry point convention (the HLSL entry point is the C# method name):
+      [ShaderStage(Stage.Vertex)]   method VSMain   compiled as vs_6_6 to [Class]_VSMain.dxil
+      [ShaderStage(Stage.Fragment)] method PSMain   compiled as ps_6_6 to [Class]_PSMain.dxil
+      [ShaderStage(Stage.Compute)]  method CSMain   compiled as cs_6_6 to [Class]_CSMain.dxil
+    Shader class names must be unique across namespaces: the output name has no namespace.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <RootNamespace>MEX.Shaders</RootNamespace>
+    <AssemblyName>MEX.Shaders</AssemblyName>
+    <Nullable>enable</Nullable>
+    <!-- Off on purpose: the implicit 'global using System;' makes a bare Math ambiguous (CS0104) with
+         the Math class Yotsuba generates in YotsubaShader.HlslSyntax.Methods. -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- MEX keeps Sharpmake scripts (*.sharpmake.cs) beside what they describe. They are C# too, so one
+         placed in this folder must never be compiled as a shader source. -->
+    <Compile Remove="**\*.sharpmake.cs" />
+    <None Include="**\*.sharpmake.cs" Exclude="bin\**;obj\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ThirdParty\YotsubaShader\Core\Analyzers\YotsubaShader.IDE.Analyzer\YotsubaShader.IDE.Analyzer.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\ThirdParty\YotsubaShader\Core\Syntax\YotsubaShader.HlslSyntax\YotsubaShader.HlslSyntax.csproj" />
+  </ItemGroup>
+
+  <!-- Shader pipeline settings can be overridden here, above the import, for example:
+       <PropertyGroup><MexDxcWarningsAsErrors>false</MexDxcWarningsAsErrors></PropertyGroup> -->
+  <Import Project="Shaders.targets" />
+
+</Project>

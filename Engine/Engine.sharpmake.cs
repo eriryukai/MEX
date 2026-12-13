@@ -37,6 +37,29 @@ public class EngineProject : ModuleProject
         AddModule<CoreModule>();
         AddModule<LaunchModule>();
         AddModule<RendererModule>();
+
+        AddShaderSources(Path.Combine(SharpmakeCsPath, "Shaders"));
+    }
+
+    // Lists the C# shader sources of Engine\Shaders in the project, the same way each module's
+    // sharpmake script is listed next to its sources. A file outside SourceRootPath is filed under
+    // the name of its folder, so they appear in a "Shaders" folder. The C++ build does not compile
+    // them: BuildShaderPipeline does, through the C# project (Shaders.csproj) the Yotsuba compiler reads.
+    void AddShaderSources(string shadersPath)
+    {
+        if (!Directory.Exists(shadersPath))
+            return;
+
+        foreach (string file in Directory.EnumerateFiles(shadersPath, "*.cs", SearchOption.AllDirectories))
+        {
+            // bin and obj hold what a C# build of Shaders.csproj generates, .cs files included.
+            string relativePath = file.Substring(shadersPath.Length).TrimStart(Path.DirectorySeparatorChar);
+            if (relativePath.StartsWith(@"bin\", StringComparison.OrdinalIgnoreCase) ||
+                relativePath.StartsWith(@"obj\", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            NoneFiles.Add(file);
+        }
     }
 
     [Configure()]
@@ -57,7 +80,6 @@ public class EngineProject : ModuleProject
         conf.AddPrivateDependency<ChocProject>(target);
         conf.AddPrivateDependency<NFDExtendedProject>(target);
         conf.AddPrivateDependency<DirectX12Project>(target);
-        conf.AddPrivateDependency<ShaderMakeProject>(target/*, DependencySetting.OnlyBuildOrder*/);
         conf.AddPrivateDependency<ImGuiProject>(target);
 
         //conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\Source");
@@ -85,22 +107,26 @@ public class EngineProject : ModuleProject
 
     void BuildShaderPipeline(Configuration conf)
     {
-        /* Compile the HLSL under Engine\Shaders before every build so the runtime
-         * shader libraries can load the compiled blobs from next to the executable:
-         *   Vulkan : "<TargetDir>\Shaders\SPIRV\<Name>_<Entry>.spirv"
-         *   DX12   : "<TargetDir>\Shaders\DXIL\<Name>_<Entry>.dxil"
+        /* Compile every shader before each build of the executable, so the runtime shader
+         * library can load the compiled blobs from next to it:
+         *   "<TargetDir>\Shaders\DXIL\<Class>_<Entry>.dxil"
+         *
+         * Shaders are written in C# (Engine\Shaders\*.cs) and compiled by Yotsuba:
+         *   C# -> HLSL (the Yotsuba compiler, through Shaders.csproj) -> DXIL (the Windows SDK DXC)
+         * BuildShaders.bat locates both tools itself and stops at the first failure.
+         *
+         * Keep this a single command: EventPreBuild is a sorted set, so several entries would
+         * run in alphabetical order, whatever the order they are added in.
          */
-        conf.EventPreBuildDescription = "Compiling shaders with ShaderMake (SPIR-V + DXIL)";
-        /* The dxc argument selects the compiler; the .bat resolves it because each
-         * backend needs a different DXC build:
-         *   SPIRV -> "vulkan": a DXC with SPIR-V codegen (LunarG Vulkan SDK). If none
-         *            is installed the pass is skipped with a warning, since only the
-         *            DX12 backend loads DXIL blobs today.
-         *   DXIL  -> "auto": the Windows SDK DXC, which ships the adjacent dxil.dll
-         *            needed to sign DXIL. Never pass "$(VULKAN_SDK)\Bin\dxc.exe" here:
-         *            when VULKAN_SDK is unset MSBuild expands it to "\Bin\dxc.exe".
+        conf.EventPreBuildDescription = "Compiling shaders (Yotsuba: C# to HLSL to DXIL)";
+        conf.EventPreBuild.Add(@"call ""$(SolutionDir)Engine\Shaders\BuildShaders.bat"" nopause ""$(TargetDir)Shaders"" ""[target.Optimization]""");
+
+        /* Visual Studio runs a pre-build step only when it decides to build the project, and
+         * its fast up-to-date check does not look at the shader sources: after a shader-only
+         * edit it would call the executable up to date and keep the stale blobs.
+         * With the check off, every build of the executable runs BuildShaders.bat, which does
+         * nothing when no shader changed. MSBuild still compiles and links incrementally.
          */
-        conf.EventPreBuild.Add(@"call ""$(SolutionDir)Engine\Shaders\CompileProjectShaders.bat"" nopause ""$(TargetDir)Shaders"" ""[target.Name]"" ""$(SolutionDir)Engine\ThirdParty\ShaderMake\Binaries\win64_[target.Name]\ShaderMake.exe"" vulkan SPIRV");
-        conf.EventPreBuild.Add(@"call ""$(SolutionDir)Engine\Shaders\CompileProjectShaders.bat"" nopause ""$(TargetDir)Shaders"" ""[target.Name]"" ""$(SolutionDir)Engine\ThirdParty\ShaderMake\Binaries\win64_[target.Name]\ShaderMake.exe"" auto DXIL");
+        conf.CustomProperties["DisableFastUpToDateCheck"] = "true";
     }
 }

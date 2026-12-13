@@ -1,0 +1,359 @@
+<Project>
+
+  <!--
+    Engine\Shaders\Shaders.targets : the MEX shader build.
+
+        C# shader classes (this project)
+          to HLSL   Yotsuba CLI, into Engine\Intermediate\Shaders\Yotsuba\HLSL
+          to DXIL   Windows SDK dxc.exe, into [output dir]\DXIL\[Class]_[Entry].dxil
+
+    Entry point: the MexBuildShaders target. Nothing hooks it to Build, Compile or CoreCompile, so an
+    ordinary build of this project, a Visual Studio design-time build and the MSBuildWorkspace that the
+    Yotsuba CLI opens on this project never run it. Engine\Shaders\BuildShaders.bat runs
+
+        dotnet msbuild Shaders.csproj -t:MexBuildShaders
+
+    and passes its arguments as environment variables, which MSBuild exposes as properties:
+
+        MexShaderOutputDir       for example $(TargetDir)Shaders of the C++ project being built
+        MexShaderConfiguration   Debug, Release or Retail
+        MexDxcExe                the Windows SDK dxc.exe (the one with dxil.dll beside it)
+
+    Two incremental stages, each skipped when its outputs exist and are newer than all of its inputs:
+
+        MexGenerateHlsl   inputs   shader .cs files, Shaders.csproj, this file, the Yotsuba CLI binaries,
+                                   HLSL.settings (target, CLI folder and the LIST of shader sources, so
+                                   that adding or deleting a .cs file is noticed)
+                          output   Engine\Intermediate\Shaders\Yotsuba\HLSL\.stamp  (shared by all configurations)
+        MexCompileDxil    inputs   that stamp, the settings recorded for this output folder, dxc.exe
+                          outputs  [output dir]\DXIL\.Yotsuba.manifest and every .dxil it lists
+
+    Nothing at evaluation scope in this file has side effects, so loading the project in Visual Studio is inert.
+  -->
+
+  <!-- Settings. Override in Shaders.csproj above the import, or as an environment variable. -->
+  <PropertyGroup>
+    <!-- Where the one-time setup (GenerateProjectFiles.bat) puts the Yotsuba CLI built from the submodule. -->
+    <MexYotsubaCliDir Condition="'$(MexYotsubaCliDir)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..\Binaries\Tools\Yotsuba'))</MexYotsubaCliDir>
+    <MexYotsubaCliDir>$([MSBuild]::EnsureTrailingSlash('$(MexYotsubaCliDir)'))</MexYotsubaCliDir>
+
+    <!-- Everything this pipeline generates that is not a shipped blob. -->
+    <MexShaderIntermediateDir Condition="'$(MexShaderIntermediateDir)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..\Intermediate\Shaders\Yotsuba'))</MexShaderIntermediateDir>
+    <MexShaderIntermediateDir>$([MSBuild]::EnsureTrailingSlash('$(MexShaderIntermediateDir)'))</MexShaderIntermediateDir>
+
+    <!-- One knob for the shader model: hlsl:6.6 for Yotsuba, vs_6_6 / ps_6_6 / cs_6_6 for dxc. -->
+    <MexShaderModel Condition="'$(MexShaderModel)' == ''">6.6</MexShaderModel>
+
+    <!-- MEX entry point convention. The HLSL entry point is the C# method name. -->
+    <MexVertexEntryPoint Condition="'$(MexVertexEntryPoint)' == ''">VSMain</MexVertexEntryPoint>
+    <MexFragmentEntryPoint Condition="'$(MexFragmentEntryPoint)' == ''">PSMain</MexFragmentEntryPoint>
+    <MexComputeEntryPoint Condition="'$(MexComputeEntryPoint)' == ''">CSMain</MexComputeEntryPoint>
+    <!-- false: skip the pre-check and let dxc report a missing entry point itself. -->
+    <MexCheckShaderEntryPoints Condition="'$(MexCheckShaderEntryPoints)' == ''">true</MexCheckShaderEntryPoints>
+    <!-- true: a project with C# sources that yields no HLSL at all is accepted (default: it is an error,
+         because the Yotsuba CLI also exits with code 0 when it could not load the project). -->
+    <MexAllowNoShaders Condition="'$(MexAllowNoShaders)' == ''">false</MexAllowNoShaders>
+
+    <!-- dxc policy: warnings are errors and the HLSL 2021 rules apply.
+         Upstream Yotsuba has only validated its HLSL with a plain 'dxc -T .. -E ..', hence the two switches. -->
+    <!-- true: -WX.  false: warnings stay warnings. -->
+    <MexDxcWarningsAsErrors Condition="'$(MexDxcWarningsAsErrors)' == ''">true</MexDxcWarningsAsErrors>
+    <!-- 2021, 2018, 2017 or 2016: passed as -HV.  default: no -HV at all (the compiler's own default). -->
+    <MexDxcHlslVersion Condition="'$(MexDxcHlslVersion)' == ''">2021</MexDxcHlslVersion>
+    <!-- true: -enable-16bit-types (shader model 6.2 and later). Off by default: the Yotsuba HLSL emitter is
+         not configured for native 16-bit types, and the flag changes what min16 types mean. -->
+    <MexDxcEnable16BitTypes Condition="'$(MexDxcEnable16BitTypes)' == ''">false</MexDxcEnable16BitTypes>
+    <!-- D3D12 rejects unsigned DXIL; the Windows SDK dxc signs through the dxil.dll beside it. -->
+    <MexDxcRequireDxilDll Condition="'$(MexDxcRequireDxilDll)' == ''">true</MexDxcRequireDxilDll>
+    <!-- Appended verbatim to every dxc command line (MexDxcExtraFlags), empty by default. -->
+
+    <!-- Debug on purpose: it is what the Yotsuba CLI evaluates when it opens this project, and it is where
+         Visual Studio looks for the Yotsuba libraries (project references outside the solution). -->
+    <MexShaderProjectConfiguration Condition="'$(MexShaderProjectConfiguration)' == ''">Debug</MexShaderProjectConfiguration>
+    <!-- Appended verbatim to the nested 'dotnet msbuild' (MexShaderProjectBuildExtraArgs), empty by default. -->
+
+    <!-- The CLI targets net10.0. MSBuildLocator ignores a .NET SDK newer than the runtime the CLI runs on,
+         so let the CLI run on the newest installed runtime. -->
+    <MexYotsubaRollForward Condition="'$(MexYotsubaRollForward)' == ''">LatestMajor</MexYotsubaRollForward>
+    <MexYotsubaTimeoutMs Condition="'$(MexYotsubaTimeoutMs)' == ''">600000</MexYotsubaTimeoutMs>
+  </PropertyGroup>
+
+  <!-- The nested C# build of the pipeline keeps this project's obj and bin apart from the ones Visual Studio
+       uses, so the two can never write the same files at the same time. The Yotsuba references are not
+       affected: they build to their usual bin\Debug, which is where Visual Studio expects them. -->
+  <PropertyGroup Condition="'$(MexShaderPrebuild)' == 'true'">
+    <IntermediateOutputPath>$(MexShaderIntermediateDir)Project\obj\</IntermediateOutputPath>
+    <OutputPath>$(MexShaderIntermediateDir)Project\bin\</OutputPath>
+  </PropertyGroup>
+
+  <!-- ====================================================================================================
+       Entry point
+       ==================================================================================================== -->
+  <Target Name="MexBuildShaders"
+          Condition="'$(DesignTimeBuild)' != 'true'"
+          DependsOnTargets="_MexPrepareShaderBuild;MexGenerateHlsl;MexCompileDxil" />
+
+  <!-- ====================================================================================================
+       Always runs (cheap): validates the arguments, computes paths and flags, and records the settings
+       in two files that are only rewritten when their content changes.
+       ==================================================================================================== -->
+  <Target Name="_MexPrepareShaderBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+
+    <Error Condition="'$(MexShaderOutputDir)' == ''"
+           File="$(MSBuildProjectFullPath)"
+           Text="MexShaderOutputDir is not set. Shaders are compiled through Engine\Shaders\BuildShaders.bat nopause &quot;[output dir]&quot; &quot;[Debug, Release or Retail]&quot;, which sets it." />
+    <Error Condition="'$(MexShaderConfiguration)' != 'Debug' and '$(MexShaderConfiguration)' != 'Release' and '$(MexShaderConfiguration)' != 'Retail'"
+           File="$(MSBuildProjectFullPath)"
+           Text="MexShaderConfiguration is '$(MexShaderConfiguration)'. Expected Debug, Release or Retail." />
+
+    <PropertyGroup>
+      <_MexHlslTarget>hlsl:$(MexShaderModel)</_MexHlslTarget>
+      <_MexDxcProfileSuffix>$(MexShaderModel.Replace('.', '_'))</_MexDxcProfileSuffix>
+
+      <_MexHlslDir>$(MexShaderIntermediateDir)HLSL\</_MexHlslDir>
+      <!-- No trailing backslash: it would escape the closing quote of the CLI argument. -->
+      <_MexHlslDirArg>$(MexShaderIntermediateDir)HLSL</_MexHlslDirArg>
+      <!-- Inside the HLSL folder, so that deleting the folder also invalidates the stamp. -->
+      <_MexHlslStampFile>$(_MexHlslDir).stamp</_MexHlslStampFile>
+      <_MexHlslSettingsFile>$(MexShaderIntermediateDir)HLSL.settings</_MexHlslSettingsFile>
+
+      <_MexShaderOutputDir>$([MSBuild]::NormalizeDirectory('$(MexShaderOutputDir)'))</_MexShaderOutputDir>
+      <_MexDxilDir>$(_MexShaderOutputDir)DXIL\</_MexDxilDir>
+      <!-- Stamp and list of the outputs this pipeline wrote, kept in the output folder so that deleting
+           the folder forces a rebuild. -->
+      <_MexDxilManifestFile>$(_MexDxilDir).Yotsuba.manifest</_MexDxilManifestFile>
+      <_MexDxilSettingsFile>$(_MexDxilDir).Yotsuba.settings</_MexDxilSettingsFile>
+    </PropertyGroup>
+
+    <!-- dotnet: the host that runs this build when there is one, PATH otherwise. -->
+    <PropertyGroup>
+      <_MexDotnet Condition="'$(DOTNET_HOST_PATH)' != '' and Exists('$(DOTNET_HOST_PATH)')">&quot;$(DOTNET_HOST_PATH)&quot;</_MexDotnet>
+      <_MexDotnet Condition="'$(_MexDotnet)' == ''">dotnet</_MexDotnet>
+    </PropertyGroup>
+
+    <!-- The Yotsuba CLI: the apphost when it is there, 'dotnet [dll]' otherwise, empty when missing. -->
+    <PropertyGroup>
+      <_MexYotsubaExe>$(MexYotsubaCliDir)YotsubaShader.Compiler.CLI.exe</_MexYotsubaExe>
+      <_MexYotsubaDll>$(MexYotsubaCliDir)YotsubaShader.Compiler.CLI.dll</_MexYotsubaDll>
+      <_MexYotsubaCommand></_MexYotsubaCommand>
+      <_MexYotsubaCommand Condition="Exists('$(_MexYotsubaExe)')">&quot;$(_MexYotsubaExe)&quot;</_MexYotsubaCommand>
+      <_MexYotsubaCommand Condition="'$(_MexYotsubaCommand)' == '' and Exists('$(_MexYotsubaDll)')">$(_MexDotnet) &quot;$(_MexYotsubaDll)&quot;</_MexYotsubaCommand>
+    </PropertyGroup>
+
+    <!-- Checked on every run, not only when HLSL has to be regenerated: the tool lives under
+         Engine\Binaries, which is easily deleted, and the next shader edit would need it anyway. -->
+    <Error Condition="'$(_MexYotsubaCommand)' == ''"
+           File="$(MSBuildProjectFullPath)"
+           Text="The Yotsuba shader compiler was not found in '$(MexYotsubaCliDir)' (YotsubaShader.Compiler.CLI.exe). Run GenerateProjectFiles.bat in the repository root to build it from Engine\ThirdParty\YotsubaShader." />
+
+    <!-- dxc flags: optimisation, 16-bit types, -WX, -HV, debug info, reflection stripping. -->
+    <PropertyGroup>
+      <_MexDxcFlags Condition="'$(MexShaderConfiguration)' == 'Debug'">-Od</_MexDxcFlags>
+      <_MexDxcFlags Condition="'$(MexShaderConfiguration)' != 'Debug'">-O3</_MexDxcFlags>
+      <_MexDxcFlags Condition="'$(MexDxcEnable16BitTypes)' == 'true'">$(_MexDxcFlags) -enable-16bit-types</_MexDxcFlags>
+      <_MexDxcFlags Condition="'$(MexDxcWarningsAsErrors)' == 'true'">$(_MexDxcFlags) -WX</_MexDxcFlags>
+      <_MexDxcFlags Condition="'$(MexDxcHlslVersion)' != 'default'">$(_MexDxcFlags) -HV $(MexDxcHlslVersion)</_MexDxcFlags>
+      <_MexDxcFlags Condition="'$(MexShaderConfiguration)' == 'Debug'">$(_MexDxcFlags) -Zi -Zsb -Qembed_debug</_MexDxcFlags>
+      <_MexDxcFlags Condition="'$(MexShaderConfiguration)' != 'Debug'">$(_MexDxcFlags) -Qstrip_reflect</_MexDxcFlags>
+      <_MexDxcFlags Condition="'$(MexDxcExtraFlags)' != ''">$(_MexDxcFlags) $(MexDxcExtraFlags)</_MexDxcFlags>
+    </PropertyGroup>
+
+    <!-- Inputs of the HLSL stage. -->
+    <ItemGroup>
+      <_MexHlslInput Remove="@(_MexHlslInput)" />
+      <_MexHlslInput Include="@(Compile->'%(FullPath)')" />
+      <_MexHlslInput Include="$(MSBuildProjectFullPath);$(MSBuildThisFileFullPath);$(_MexHlslSettingsFile)" />
+      <_MexHlslInput Include="$(MexYotsubaCliDir)*.exe;$(MexYotsubaCliDir)*.dll" />
+    </ItemGroup>
+
+    <!-- A change of settings becomes a change of timestamp only when the content really differs.
+         The list of shader sources is part of the HLSL settings: deleting a .cs file (or adding one with
+         an old timestamp) changes no file time, but it changes this list. -->
+    <WriteLinesToFile File="$(_MexHlslSettingsFile)"
+                      Lines="target=$(_MexHlslTarget);cli=$(MexYotsubaCliDir);project-configuration=$(MexShaderProjectConfiguration);@(Compile->'source=%(FullPath)')"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(_MexDxilSettingsFile)"
+                      Lines="configuration=$(MexShaderConfiguration);dxc=$(MexDxcExe);profile-suffix=$(_MexDxcProfileSuffix);flags=$(_MexDxcFlags);entry-points=$(MexVertexEntryPoint) $(MexFragmentEntryPoint) $(MexComputeEntryPoint)"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
+    <!-- Outputs of the previous DXIL run for this folder. They are declared as outputs of MexCompileDxil,
+         so a blob that was deleted by hand is compiled again, and they tell that target which blobs are
+         stale. Only names from our own manifest, only inside the DXIL folder, only .dxil. -->
+    <ItemGroup>
+      <_MexOldDxilName Remove="@(_MexOldDxilName)" />
+      <_MexKnownDxil Remove="@(_MexKnownDxil)" />
+    </ItemGroup>
+    <ReadLinesFromFile File="$(_MexDxilManifestFile)" Condition="Exists('$(_MexDxilManifestFile)')">
+      <Output TaskParameter="Lines" ItemName="_MexOldDxilName" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_MexKnownDxil Include="@(_MexOldDxilName->'$(_MexDxilDir)%(Filename).dxil')" />
+    </ItemGroup>
+  </Target>
+
+  <!-- ====================================================================================================
+       Stage 1: C# to HLSL
+       ==================================================================================================== -->
+  <Target Name="MexGenerateHlsl"
+          Condition="'$(DesignTimeBuild)' != 'true'"
+          DependsOnTargets="_MexPrepareShaderBuild"
+          Inputs="@(_MexHlslInput)"
+          Outputs="$(_MexHlslStampFile)">
+
+    <!-- Build the shader project first, in its own process (restore and build must not share one
+         evaluation). This generates the Yotsuba intrinsics, builds the analyzer, and reports C# and
+         analyzer errors in canonical form. Errors only: third-party warnings stay out of the C++ build. -->
+    <Message Importance="high" Text="[Yotsuba] Building $(MSBuildProjectFile) ($(MexShaderProjectConfiguration))" />
+    <!-- 'msbuild -restore' rather than 'build': the latter always appends a build summary
+         ("Build succeeded. 7 Warning(s)"), which would land in the output of the C++ build. -->
+    <Exec Command="$(_MexDotnet) msbuild &quot;$(MSBuildProjectFullPath)&quot; -restore -p:Configuration=$(MexShaderProjectConfiguration) -p:Platform=AnyCPU -p:MexShaderPrebuild=true -nologo -tl:off -v:q &quot;-clp:ErrorsOnly;NoSummary&quot; -nr:false $(MexShaderProjectBuildExtraArgs)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          EnvironmentVariables="DOTNET_NOLOGO=1;DOTNET_CLI_TELEMETRY_OPTOUT=1" />
+
+    <!-- The CLI rewrites every file and never removes the output of a renamed or deleted class. -->
+    <Delete Files="$(_MexHlslStampFile)" />
+    <RemoveDir Directories="$(_MexHlslDir)" />
+    <MakeDir Directories="$(_MexHlslDir)" />
+
+    <Message Importance="high" Text="[Yotsuba] $(MSBuildProjectFile) -&gt; HLSL ($(_MexHlslTarget))" />
+    <!-- Lines the CLI prints in a form MSBuild does not recognise by itself:
+           MEX.Shaders.ImGui.Vertex (hlsl:6.6): reason
+           MEX.Shaders.ImGui: failed to compile.
+         C# and YS diagnostics, and 'Internal error: ...', are already canonical. -->
+    <Exec Command="$(_MexYotsubaCommand) compile &quot;$(MSBuildProjectFullPath)&quot; --target $(_MexHlslTarget) --output &quot;$(_MexHlslDirArg)&quot;"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          EnvironmentVariables="DOTNET_ROLL_FORWARD=$(MexYotsubaRollForward);DOTNET_NOLOGO=1;DOTNET_CLI_TELEMETRY_OPTOUT=1"
+          Timeout="$(MexYotsubaTimeoutMs)"
+          IgnoreExitCode="true"
+          CustomErrorRegularExpression="^\S+\.(Vertex|Fragment|Compute) \([a-z]+(:[0-9.]+)?\): |: failed to compile\.\s*$|^The project could not be restored\.|^Could not run dotnet restore: |^The project does not exist: ">
+      <Output TaskParameter="ExitCode" PropertyName="_MexYotsubaExitCode" />
+    </Exec>
+    <Error Condition="'$(_MexYotsubaExitCode)' != '0'"
+           File="$(MSBuildProjectFullPath)"
+           Text="yotsuba compile failed with exit code $(_MexYotsubaExitCode) (1 is a C#, shader or file failure, 2 is a usage failure). See the messages above and the Output window. If the message is 'No instances of MSBuild could be detected', the compiler runs on a .NET runtime older than the installed .NET SDK: rebuild it with GenerateProjectFiles.bat, or check MexYotsubaRollForward." />
+
+    <!-- The CLI also exits with code 0 when it found no shader at all, which is what happens when its
+         MSBuild workspace could not load the project. Do not let that pass as a successful build. -->
+    <ItemGroup>
+      <_MexGeneratedHlsl Remove="@(_MexGeneratedHlsl)" />
+      <_MexGeneratedHlsl Include="$(_MexHlslDir)**\*.hlsl" />
+    </ItemGroup>
+    <Error Condition="'$(MexAllowNoShaders)' != 'true' and '@(Compile)' != '' and '@(_MexGeneratedHlsl)' == ''"
+           File="$(MSBuildProjectFullPath)"
+           Text="yotsuba compile exited with code 0 but wrote no .hlsl file, although $(MSBuildProjectFile) has C# sources. Either no method carries [ShaderStage], or the compiler could not load the project: look for lines starting with 'MSBuild:' or 'Warning:' above (set the environment variable YOTSUBA_DEBUG=1 for details). Set MexAllowNoShaders to true if a project without shaders is intended." />
+
+    <Touch Files="$(_MexHlslStampFile)" AlwaysCreate="true" />
+  </Target>
+
+  <!-- ====================================================================================================
+       Stage 2: HLSL to DXIL, for one output folder and one configuration
+       ==================================================================================================== -->
+  <Target Name="MexCompileDxil"
+          Condition="'$(DesignTimeBuild)' != 'true'"
+          DependsOnTargets="_MexPrepareShaderBuild;MexGenerateHlsl"
+          Inputs="$(_MexHlslStampFile);$(_MexDxilSettingsFile);$(MSBuildThisFileFullPath);$(MexDxcExe)"
+          Outputs="$(_MexDxilManifestFile);@(_MexKnownDxil)">
+
+    <Error Condition="'$(MexDxcExe)' == ''"
+           File="$(MSBuildProjectFullPath)"
+           Text="No Windows SDK dxc.exe was found (MexDxcExe is empty). Install the Windows 10 or 11 SDK, or set the MexDxcExe environment variable to a dxc.exe that has dxil.dll beside it. The first dxc on PATH is deliberately not used: it is usually the Vulkan SDK build, which cannot sign DXIL." />
+    <Error Condition="!Exists('$(MexDxcExe)')"
+           File="$(MSBuildProjectFullPath)"
+           Text="MexDxcExe points to '$(MexDxcExe)', which does not exist." />
+    <PropertyGroup>
+      <_MexDxcDir>$([System.IO.Path]::GetDirectoryName('$(MexDxcExe)'))</_MexDxcDir>
+    </PropertyGroup>
+    <Error Condition="'$(MexDxcRequireDxilDll)' == 'true' and !Exists('$(_MexDxcDir)\dxil.dll')"
+           File="$(MSBuildProjectFullPath)"
+           Text="'$(MexDxcExe)' has no dxil.dll beside it, so it cannot sign DXIL and Direct3D 12 would reject the shaders. Use the Windows SDK dxc.exe." />
+
+    <!-- One item per generated stage file, in any namespace subfolder. -->
+    <ItemGroup>
+      <_MexHlsl Remove="@(_MexHlsl)" />
+      <_MexHlsl Include="$(_MexHlslDir)**\*.Vertex.hlsl" Stage="Vertex" Profile="vs" Entry="$(MexVertexEntryPoint)" />
+      <_MexHlsl Include="$(_MexHlslDir)**\*.Fragment.hlsl" Stage="Fragment" Profile="ps" Entry="$(MexFragmentEntryPoint)" />
+      <_MexHlsl Include="$(_MexHlslDir)**\*.Compute.hlsl" Stage="Compute" Profile="cs" Entry="$(MexComputeEntryPoint)" />
+    </ItemGroup>
+    <ItemGroup>
+      <!-- ImGui.Vertex.hlsl: Filename is ImGui.Vertex, the class is ImGui. -->
+      <_MexHlsl>
+        <ShaderClass>$([System.IO.Path]::GetFileNameWithoutExtension('%(Filename)'))</ShaderClass>
+      </_MexHlsl>
+    </ItemGroup>
+    <ItemGroup>
+      <_MexHlsl>
+        <DxilName>%(ShaderClass)_%(Entry).dxil</DxilName>
+      </_MexHlsl>
+    </ItemGroup>
+
+    <Error Condition="'%(_MexHlsl.DxilName)' != '' and '@(_MexHlsl->Count())' != '1'"
+           File="$(MSBuildProjectFullPath)"
+           Text="Shader output name collision: %(_MexHlsl.DxilName) would be written by more than one class (@(_MexHlsl->'%(RecursiveDir)%(Filename)%(Extension)', ', ')). MEX loads shaders as [Class]_[Entry].dxil without the namespace, so shader class names must be unique." />
+
+    <!-- Entry point convention. The Yotsuba HLSL emitter writes the entry point as
+         '[return type] [C# method name](', so the file must contain the expected name followed by '('.
+         \x28 is '(' : the pattern is kept free of parentheses on purpose. -->
+    <ItemGroup Condition="'$(MexCheckShaderEntryPoints)' == 'true'">
+      <_MexHlsl>
+        <HasEntry>$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('%(FullPath)')), '\b%(Entry)\s*\x28'))</HasEntry>
+      </_MexHlsl>
+    </ItemGroup>
+    <Error Condition="'%(_MexHlsl.HasEntry)' == 'False'"
+           File="%(_MexHlsl.FullPath)"
+           Text="Shader class %(_MexHlsl.ShaderClass): the %(_MexHlsl.Stage) stage has no entry point named %(_MexHlsl.Entry). MEX convention: the [ShaderStage(Stage.Vertex)] method is named $(MexVertexEntryPoint), the Stage.Fragment method $(MexFragmentEntryPoint) and the Stage.Compute method $(MexComputeEntryPoint), because the HLSL entry point is the C# method name. Rename the method." />
+
+    <!-- Outputs of the previous run that are no longer produced (renamed or deleted classes).
+         _MexOldDxilName was read from our own manifest by _MexPrepareShaderBuild. -->
+    <ItemGroup>
+      <_MexStaleDxil Remove="@(_MexStaleDxil)" />
+      <_MexStaleDxil Include="@(_MexOldDxilName->'$(_MexDxilDir)%(Filename).dxil')" Exclude="@(_MexHlsl->'$(_MexDxilDir)%(DxilName)')" />
+    </ItemGroup>
+
+    <MakeDir Directories="$(_MexDxilDir)" />
+    <Delete Files="$(_MexDxilManifestFile)" />
+    <Delete Files="@(_MexStaleDxil)" />
+    <!-- A failed compile must not leave the previous blob behind as if it were current. -->
+    <Delete Files="@(_MexHlsl->'$(_MexDxilDir)%(DxilName)')" />
+
+    <Message Importance="high"
+             Condition="'%(_MexHlsl.Identity)' != ''"
+             Text="[Yotsuba] %(_MexHlsl.Filename)%(_MexHlsl.Extension) -&gt; %(_MexHlsl.DxilName) ($(MexShaderConfiguration))" />
+
+    <!-- dxc reports 'file:line:col: error: text'; the Exec task recognises that form. -->
+    <Exec Condition="'%(_MexHlsl.Identity)' != ''"
+          Command="&quot;$(MexDxcExe)&quot; -nologo -Fo &quot;$(_MexDxilDir)%(_MexHlsl.DxilName)&quot; -T %(_MexHlsl.Profile)_$(_MexDxcProfileSuffix) -E %(_MexHlsl.Entry) $(_MexDxcFlags) &quot;%(_MexHlsl.FullPath)&quot;"
+          WorkingDirectory="$(MSBuildProjectDirectory)" />
+
+    <WriteLinesToFile File="$(_MexDxilManifestFile)" Lines="@(_MexHlsl->'%(DxilName)')" Overwrite="true" />
+    <Touch Files="$(_MexDxilManifestFile)" AlwaysCreate="true" />
+
+    <Message Importance="high"
+             Condition="'@(_MexHlsl)' == ''"
+             Text="[Yotsuba] $(MSBuildProjectFile) has no [ShaderStage] methods; nothing was compiled." />
+  </Target>
+
+  <!-- ====================================================================================================
+       Visual Studio only. Neither target compiles shaders.
+       ==================================================================================================== -->
+
+  <!-- Visual Studio neither restores nor builds project references that are outside the solution; it only
+       asks where their output is. Say so, instead of leaving the compiler to report a missing metadata file.
+       (A NuGet error NU1105 on this project has the same cause and the same cure.) -->
+  <Target Name="MexShadersCheckReferences"
+          AfterTargets="ResolveProjectReferences"
+          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true'">
+    <Error Condition="'%(_ResolvedProjectReferencePaths.Identity)' != '' and !Exists('%(_ResolvedProjectReferencePaths.Identity)')"
+           File="$(MSBuildProjectFullPath)"
+           Text="The Yotsuba library '%(_ResolvedProjectReferencePaths.Identity)' has not been built yet, and Visual Studio neither restores nor builds project references that are outside the solution. Build the Engine project of MEX.slnx once (its pre-build step restores and builds them from the command line), then build this project again." />
+  </Target>
+
+  <Target Name="MexShadersIdeBuildNote"
+          AfterTargets="Build"
+          Condition="'$(BuildingInsideVisualStudio)' == 'true' and '$(DesignTimeBuild)' != 'true'">
+    <Message Importance="high"
+             Text="$(AssemblyName): C# and Yotsuba analyzer checks passed. This build does not write HLSL or DXIL. Shaders are compiled into [TargetDir]\Shaders\DXIL by the pre-build step of the Engine project of MEX.slnx; build that project, or run Engine\Shaders\BuildShaders.bat nopause [output dir] [Debug, Release or Retail]." />
+  </Target>
+
+</Project>

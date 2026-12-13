@@ -46,6 +46,7 @@ protected:
 
 	void SetupStyles();
 	bool InitializeBackend();
+	bool LoadPrecompiledShaders();
 
 	bool CreateSrvHeap();
 	void DestroySrvHeap();
@@ -66,4 +67,9 @@ protected:
 	D3D12_GPU_DESCRIPTOR_HANDLE m_ImGuiSRVGpuStart = {};
 	UINT m_ImGuiSRVHandleIncrement = 0;
 	std::vector<uint32_t> m_FreeSrvIndices;
+
+	// The ImGui shaders compiled from Engine/Shaders/ImGui.cs. imgui_impl_dx12 keeps pointers into these
+	// buffers until ImGui_ImplDX12_Shutdown(), so they have to outlive the backend.
+	std::vector<uint8_t> VertexShaderBytecode;
+	std::vector<uint8_t> PixelShaderBytecode;
 };

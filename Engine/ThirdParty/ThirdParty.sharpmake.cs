@@ -159,44 +159,6 @@ public class DirectX12Project : Project
 }
 
 [Generate]
-public class ShaderMakeProject : Project
-{
-    public ShaderMakeProject()
-    {
-        Name = "ShaderMake";
-        SourceRootPath = @"[project.SharpmakeCsPath]\ShaderMake\ShaderMake";
-        SourceFilesExtensions.Clear();
-        SourceFiles.AddRange(new[]
-        {
-            @"argparse.h", @"argparse.c", @"ShaderBlob.h", @"ShaderBlob.cpp", @"ShaderMake.cpp"
-        });
-        IsFileNameToLower = false;
-        IsTargetFileNameToLower = false;
-        AddTargets(new Target(
-            Platform.win64,
-            DevEnv.vs2026,
-            Optimization.Debug | Optimization.Release | Optimization.Retail
-        ));
-    }
-
-    [Configure]
-    public void ConfigureAll(Configuration conf, Target target)
-    {
-        conf.SolutionFolder = "ThirdParty";
-        conf.ProjectFileName = "[project.Name]";
-        conf.ProjectPath = @"[project.SharpmakeCsPath]\ShaderMake\Intermediate\ProjectFiles";
-        conf.IntermediatePath = @"[project.SharpmakeCsPath]\ShaderMake\Intermediate\[target.Platform]_[conf.Name]";
-        conf.TargetPath = @"[project.SharpmakeCsPath]\ShaderMake\Binaries\[target.Platform]_[conf.Name]";
-        conf.Output = Configuration.OutputType.Exe;
-        conf.Options.Add(Options.Vc.Compiler.CppLanguageStandard.Latest);
-        conf.Options.Add(Options.Vc.Compiler.Exceptions.Enable);
-        conf.Defines.Add("WIN32_LEAN_AND_MEAN");
-        conf.Defines.Add("NOMINMAX");
-        conf.Defines.Add("_CRT_SECURE_NO_WARNINGS");
-    }
-}
-
-[Generate]
 public class ImGuiProject : Project
 {
     public ImGuiProject()
