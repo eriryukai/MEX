@@ -1,0 +1,5 @@
+Project:
+  Name: "$PROJECT_NAME$"
+  AssetDirectory: Content
+  AutoSave: false
+  AutoSaveInterval: 300

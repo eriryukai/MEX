@@ -8,6 +8,7 @@
 #include <GLFW/glfw3native.h>
 
 static GLFWwindow* s_Window = nullptr;
+static std::function<bool(int X, int Y)> s_TitlebarHitTestCallback;
 
 void* GLFWWindow::Create(const WindowSpecification& Spec)
 {
@@ -17,17 +18,12 @@ void* GLFWWindow::Create(const WindowSpecification& Spec)
 	}
 
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-	glfwWindowHint(GLFW_DECORATED, Spec.GetDecorated() ? GLFW_TRUE : GLFW_FALSE);
+	glfwWindowHint(GLFW_TITLEBAR, Spec.GetDecorated() ? GLFW_TRUE : GLFW_FALSE);
 	glfwWindowHint(GLFW_RESIZABLE, Spec.GetResizable() ? GLFW_TRUE : GLFW_FALSE);
 
 	GLFWmonitor* Monitor = Spec.GetFullscreen() ? glfwGetPrimaryMonitor() : nullptr;
 
-	// A maximized window cannot be created through a hint and a fullscreen window
-	// cannot be maximized, so only apply the hint when the two do not conflict.
-	if (Spec.GetStartMaximized() && !Spec.GetFullscreen())
-	{
-		glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
-	}
+	glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
 
 	s_Window = glfwCreateWindow(
 		static_cast<int>(Spec.GetWidth()),
@@ -43,8 +39,34 @@ void* GLFWWindow::Create(const WindowSpecification& Spec)
 		return nullptr;
 	}
 
+	glfwSetTitlebarHitTestCallback(s_Window, [](GLFWwindow* /*Window*/, int X, int Y, int* OutHit)
+	{
+		*OutHit = (s_TitlebarHitTestCallback && s_TitlebarHitTestCallback(X, Y)) ? 1 : 0;
+	});
+
 	// Spec.IconPath is plumbed through but not applied yet: the project has no image
 	// decoder, so there is nothing that could turn the file into a GLFWimage here.
+
+	if (!Spec.GetFullscreen())
+	{
+		if (!Spec.GetStartMaximized())
+		{
+			if (const GLFWvidmode* VideoMode = glfwGetVideoMode(glfwGetPrimaryMonitor()))
+			{
+				// Centered on the primary monitor
+				int WindowWidth = 0, WindowHeight = 0;
+				glfwGetWindowSize(s_Window, &WindowWidth, &WindowHeight);
+				glfwSetWindowPos(s_Window, (VideoMode->width - WindowWidth) / 2, (VideoMode->height - WindowHeight) / 2);
+			}
+		}
+
+		glfwShowWindow(s_Window);
+
+		if (Spec.GetStartMaximized())
+		{
+			glfwMaximizeWindow(s_Window);
+		}
+	}
 
 	return static_cast<void*>(s_Window);
 }
@@ -57,6 +79,7 @@ void GLFWWindow::Destroy(void* WindowHandle)
 	}
 	glfwTerminate();
 	s_Window = nullptr;
+	s_TitlebarHitTestCallback = nullptr;
 }
 
 void GLFWWindow::PumpMessages(bool& bOutShouldClose)
@@ -99,4 +122,51 @@ void* GLFWWindow::GetRenderHandle(void* WindowHandle)
 	}
 
 	return glfwGetWin32Window(static_cast<GLFWwindow*>(WindowHandle));
+}
+
+void GLFWWindow::SetTitle(void* WindowHandle, const std::string& Title)
+{
+	if (WindowHandle)
+	{
+		glfwSetWindowTitle(static_cast<GLFWwindow*>(WindowHandle), Title.c_str());
+	}
+}
+
+void GLFWWindow::Maximize(void* WindowHandle)
+{
+	if (WindowHandle)
+	{
+		glfwMaximizeWindow(static_cast<GLFWwindow*>(WindowHandle));
+	}
+}
+
+void GLFWWindow::Restore(void* WindowHandle)
+{
+	if (WindowHandle)
+	{
+		glfwRestoreWindow(static_cast<GLFWwindow*>(WindowHandle));
+	}
+}
+
+void GLFWWindow::Minimize(void* WindowHandle)
+{
+	if (WindowHandle)
+	{
+		glfwIconifyWindow(static_cast<GLFWwindow*>(WindowHandle));
+	}
+}
+
+bool GLFWWindow::IsMaximized(void* WindowHandle)
+{
+	if (!WindowHandle)
+	{
+		return false;
+	}
+
+	return glfwGetWindowAttrib(static_cast<GLFWwindow*>(WindowHandle), GLFW_MAXIMIZED) == GLFW_TRUE;
+}
+
+void GLFWWindow::SetTitlebarHitTestCallback(std::function<bool(int X, int Y)> Callback)
+{
+	s_TitlebarHitTestCallback = std::move(Callback);
 }

@@ -24,6 +24,7 @@ public class GlfwProject : Project
         // project (their sources would not compile on Windows).
         SourceFilesExclude.Add(
             "cocoa_init.m", "cocoa_joystick.m", "cocoa_monitor.m", "cocoa_window.m", "nsgl_context.m",
+            "cocoa_time.c",
             "linux_joystick.c", "posix_module.c", "posix_poll.c", "posix_thread.c", "posix_time.c", "macos_time.c",
             "wl_init.c", "wl_monitor.c", "wl_window.c",
             "x11_init.c", "x11_monitor.c", "x11_window.c", "xkb_unicode.c", "glx_context.c"
@@ -175,6 +176,7 @@ public class ImGuiProject : Project
             @"imgui_widgets.cpp",
             @"imconfig.h",
             @"imgui_internal.h",
+            @"misc\cpp\imgui_stdlib.cpp", @"misc\cpp\imgui_stdlib.h",
             @"backends\imgui_impl_glfw.cpp", @"backends\imgui_impl_glfw.h",
             @"backends\imgui_impl_dx12.cpp", @"backends\imgui_impl_dx12.h"
         });
@@ -199,6 +201,7 @@ public class ImGuiProject : Project
 
         conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\imgui");
         conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\imgui\backends");
+        conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\imgui\misc\cpp");
         conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\glfw\include");
 
         conf.Options.Add(Options.Vc.Compiler.CppLanguageStandard.Latest);
@@ -208,5 +211,43 @@ public class ImGuiProject : Project
         conf.Defines.Add("NOMINMAX");
 
         conf.AddPrivateDependency<DirectX12Project>(target);
+    }
+}
+
+[Generate]
+public class YamlCppProject : Project
+{
+    public YamlCppProject()
+    {
+        Name = "yaml-cpp";
+        SourceRootPath = @"[project.SharpmakeCsPath]\yaml-cpp\src";
+        IsFileNameToLower = false;
+        IsTargetFileNameToLower = false;
+        AddTargets(new Target(
+            Platform.win64,
+            DevEnv.vs2026,
+            Optimization.Debug | Optimization.Release | Optimization.Retail
+        ));
+    }
+
+    [Configure]
+    public void ConfigureAll(Configuration conf, Target target)
+    {
+        conf.SolutionFolder = "ThirdParty";
+        conf.ProjectFileName = "[project.Name]_[target.Platform]";
+        conf.ProjectPath = @"[project.SharpmakeCsPath]\..\Intermediate\ProjectFiles";
+        conf.TargetPath = @"[project.SharpmakeCsPath]\..\Binaries\[target.Platform]\[conf.Name]";
+        conf.IntermediatePath = @"[project.SharpmakeCsPath]\..\Intermediate\Build\[project.Name]\[target.Platform]\[conf.Name]";
+
+        conf.Output = Configuration.OutputType.Lib;
+
+        conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\yaml-cpp\include");
+
+        // yaml-cpp reports malformed documents and missing keys by throwing.
+        conf.Options.Add(Options.Vc.Compiler.Exceptions.Enable);
+        conf.Options.Add(Options.Vc.Compiler.CppLanguageStandard.CPP20);
+        conf.Options.Add(Options.Vc.General.WarningLevel.Level3);
+        conf.Options.Add(Options.Vc.General.PlatformToolset.v145);
+        conf.Defines.Add("_CRT_SECURE_NO_WARNINGS");
     }
 }

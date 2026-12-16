@@ -14,7 +14,7 @@ public:
 	Renderer();
 	~Renderer();
 
-	void Initialize(Window* window);
+	void Initialize(Window* window, bool bEnableImGui = true);
 	void UnInitialize();
 
 	bool IsInitialized() const { return bInitialize; }
@@ -24,7 +24,11 @@ public:
 	void EndRender();
 	void Present();
 
-	void RenderImGui();
+	// ImGui frame. Everything drawn with ImGui has to happen between these two calls,
+	// which themselves belong between BeginRender() and EndRender().
+	bool IsImGuiEnabled() const;
+	void BeginImGui();
+	void EndImGui();
 
 	RendererFactory* GetFactory() const { return m_RendererFactory.get(); }
 	ImGuiRenderer* GetImGuiRenderer() const { return m_ImGuiRenderer.get(); }

@@ -1,5 +1,8 @@
 #include "ImGui/ImGuiRenderer.h"
 
+#include "ImGui/Colors.h"
+#include "ImGui/ImGuiFonts.h"
+
 #include "ShaderLibrary.h"
 
 #include <print>
@@ -34,6 +37,10 @@ bool ImGuiRenderer::Initialize(const ImGuiSpecification& Spec)
 	if (Specification.bEnabledGamepadControls)
 	{
 		IO.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+	}
+	if (Specification.bEnabledDocking)
+	{
+		IO.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 	}
 
 	SetupStyles();
@@ -111,7 +118,144 @@ void ImGuiRenderer::EndFrame(ID3D12GraphicsCommandList* CommandList)
 
 void ImGuiRenderer::SetupStyles()
 {
+	SetupFonts();
+
 	ImGui::StyleColorsDark();
+	SetDarkThemeV2Colors();
+
+	ImGuiStyle& Style = ImGui::GetStyle();
+	Style.Colors[ImGuiCol_WindowBg] = ImVec4(0.15f, 0.15f, 0.15f, Style.Colors[ImGuiCol_WindowBg].w);
+}
+
+// The fonts Hazel's editor UI is laid out for (Hazel/ImGui/ImGuiLayer.cpp). The files are
+// looked up relative to the working directory; when they are missing the built-in ImGui
+// font is used instead, so a program that ships no fonts still works.
+void ImGuiRenderer::SetupFonts()
+{
+	ImGuiEx::FontConfiguration RobotoBold;
+	RobotoBold.FontName = "Bold";
+	RobotoBold.FilePath = "Resources/Fonts/Roboto/Roboto-Bold.ttf";
+	RobotoBold.Size = 18.0f;
+	ImGuiEx::Fonts::Add(RobotoBold);
+
+	ImGuiEx::FontConfiguration RobotoLarge;
+	RobotoLarge.FontName = "Large";
+	RobotoLarge.FilePath = "Resources/Fonts/Roboto/Roboto-Regular.ttf";
+	RobotoLarge.Size = 24.0f;
+	ImGuiEx::Fonts::Add(RobotoLarge);
+
+	ImGuiEx::FontConfiguration RobotoDefault;
+	RobotoDefault.FontName = "Default";
+	RobotoDefault.FilePath = "Resources/Fonts/Roboto/Roboto-SemiMedium.ttf";
+	RobotoDefault.Size = 15.0f;
+	ImGuiEx::Fonts::Add(RobotoDefault, true);
+
+	ImGuiEx::FontConfiguration RobotoMedium;
+	RobotoMedium.FontName = "Medium";
+	RobotoMedium.FilePath = "Resources/Fonts/Roboto/Roboto-SemiMedium.ttf";
+	RobotoMedium.Size = 18.0f;
+	ImGuiEx::Fonts::Add(RobotoMedium);
+
+	ImGuiEx::FontConfiguration RobotoSmall;
+	RobotoSmall.FontName = "Small";
+	RobotoSmall.FilePath = "Resources/Fonts/Roboto/Roboto-SemiMedium.ttf";
+	RobotoSmall.Size = 12.0f;
+	ImGuiEx::Fonts::Add(RobotoSmall);
+
+	ImGuiEx::FontConfiguration RobotoExtraSmall;
+	RobotoExtraSmall.FontName = "ExtraSmall";
+	RobotoExtraSmall.FilePath = "Resources/Fonts/Roboto/Roboto-SemiMedium.ttf";
+	RobotoExtraSmall.Size = 10.0f;
+	ImGuiEx::Fonts::Add(RobotoExtraSmall);
+
+	ImGuiEx::FontConfiguration RobotoBoldTitle;
+	RobotoBoldTitle.FontName = "BoldTitle";
+	RobotoBoldTitle.FilePath = "Resources/Fonts/Roboto/Roboto-Bold.ttf";
+	RobotoBoldTitle.Size = 16.0f;
+	ImGuiEx::Fonts::Add(RobotoBoldTitle);
+}
+
+// Hazel's editor theme (Hazel/ImGui/ImGuiLayer.cpp).
+void ImGuiRenderer::SetDarkThemeV2Colors()
+{
+	ImGuiStyle& Style = ImGui::GetStyle();
+	ImVec4* Colours = ImGui::GetStyle().Colors;
+
+	//========================================================
+	/// Colours
+
+	// Headers
+	Colours[ImGuiCol_Header]				= ImGui::ColorConvertU32ToFloat4(Colors::Theme::groupHeader);
+	Colours[ImGuiCol_HeaderHovered]			= ImGui::ColorConvertU32ToFloat4(Colors::Theme::groupHeader);
+	Colours[ImGuiCol_HeaderActive]			= ImGui::ColorConvertU32ToFloat4(Colors::Theme::groupHeader);
+
+	// Buttons
+	Colours[ImGuiCol_Button]				= ImColor(56, 56, 56, 200);
+	Colours[ImGuiCol_ButtonHovered]			= ImColor(70, 70, 70, 255);
+	Colours[ImGuiCol_ButtonActive]			= ImColor(56, 56, 56, 150);
+
+	// Frame BG
+	Colours[ImGuiCol_FrameBg]				= ImGui::ColorConvertU32ToFloat4(Colors::Theme::propertyField);
+	Colours[ImGuiCol_FrameBgHovered]		= ImGui::ColorConvertU32ToFloat4(Colors::Theme::propertyField);
+	Colours[ImGuiCol_FrameBgActive]			= ImGui::ColorConvertU32ToFloat4(Colors::Theme::propertyField);
+
+	// Tabs
+	Colours[ImGuiCol_Tab]					= ImGui::ColorConvertU32ToFloat4(Colors::Theme::titlebar);
+	Colours[ImGuiCol_TabHovered]			= ImColor(255, 225, 135, 30);
+	Colours[ImGuiCol_TabSelected]			= ImColor(255, 225, 135, 60);
+	Colours[ImGuiCol_TabSelectedOverline]	= ImColor(255, 225, 135, 60);
+	Colours[ImGuiCol_TabDimmed]				= ImGui::ColorConvertU32ToFloat4(Colors::Theme::titlebar);
+	Colours[ImGuiCol_TabDimmedSelected]		= Colours[ImGuiCol_TabHovered];
+
+	// Title
+	Colours[ImGuiCol_TitleBg]				= ImGui::ColorConvertU32ToFloat4(Colors::Theme::titlebar);
+	Colours[ImGuiCol_TitleBgActive]			= ImGui::ColorConvertU32ToFloat4(Colors::Theme::titlebar);
+	Colours[ImGuiCol_TitleBgCollapsed]		= ImVec4{ 0.15f, 0.1505f, 0.151f, 1.0f };
+
+	// Resize Grip
+	Colours[ImGuiCol_ResizeGrip]			= ImVec4(0.91f, 0.91f, 0.91f, 0.25f);
+	Colours[ImGuiCol_ResizeGripHovered]		= ImVec4(0.81f, 0.81f, 0.81f, 0.67f);
+	Colours[ImGuiCol_ResizeGripActive]		= ImVec4(0.46f, 0.46f, 0.46f, 0.95f);
+
+	// Scrollbar
+	Colours[ImGuiCol_ScrollbarBg]			= ImVec4(0.02f, 0.02f, 0.02f, 0.53f);
+	Colours[ImGuiCol_ScrollbarGrab]			= ImVec4(0.31f, 0.31f, 0.31f, 1.0f);
+	Colours[ImGuiCol_ScrollbarGrabHovered]	= ImVec4(0.41f, 0.41f, 0.41f, 1.0f);
+	Colours[ImGuiCol_ScrollbarGrabActive]	= ImVec4(0.51f, 0.51f, 0.51f, 1.0f);
+
+	// Slider
+	Colours[ImGuiCol_SliderGrab]			= ImVec4(0.51f, 0.51f, 0.51f, 0.7f);
+	Colours[ImGuiCol_SliderGrabActive]		= ImVec4(0.66f, 0.66f, 0.66f, 1.0f);
+
+	// Text
+	Colours[ImGuiCol_Text]					= ImGui::ColorConvertU32ToFloat4(Colors::Theme::text);
+
+	// Checkbox
+	Colours[ImGuiCol_CheckMark]				= ImGui::ColorConvertU32ToFloat4(Colors::Theme::text);
+
+	// Separator
+	Colours[ImGuiCol_Separator]				= ImGui::ColorConvertU32ToFloat4(Colors::Theme::backgroundDark);
+	Colours[ImGuiCol_SeparatorActive]		= ImGui::ColorConvertU32ToFloat4(Colors::Theme::highlight);
+	Colours[ImGuiCol_SeparatorHovered]		= ImColor(39, 185, 242, 150);
+
+	// Window Background
+	Colours[ImGuiCol_WindowBg]				= ImGui::ColorConvertU32ToFloat4(Colors::Theme::titlebar);
+	Colours[ImGuiCol_ChildBg]				= ImGui::ColorConvertU32ToFloat4(Colors::Theme::background);
+	Colours[ImGuiCol_PopupBg]				= ImGui::ColorConvertU32ToFloat4(Colors::Theme::backgroundPopup);
+	Colours[ImGuiCol_Border]				= ImGui::ColorConvertU32ToFloat4(Colors::Theme::backgroundDark);
+
+	// Tables
+	Colours[ImGuiCol_TableHeaderBg]			= ImGui::ColorConvertU32ToFloat4(Colors::Theme::groupHeader);
+	Colours[ImGuiCol_TableBorderLight]		= ImGui::ColorConvertU32ToFloat4(Colors::Theme::backgroundDark);
+
+	// Menubar
+	Colours[ImGuiCol_MenuBarBg]				= ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f };
+
+	//========================================================
+	/// Style
+	Style.FrameRounding = 2.5f;
+	Style.FrameBorderSize = 1.0f;
+	Style.IndentSpacing = 11.0f;
 }
 
 bool ImGuiRenderer::InitializeBackend()

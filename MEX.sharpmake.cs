@@ -1,29 +1,33 @@
 using Sharpmake;
 
 [module: Sharpmake.Include(@"Engine\Engine.sharpmake.cs")]
+[module: Sharpmake.Include(@"Hazelnut\Hazelnut.sharpmake.cs")]
 
 [Sharpmake.Generate]
 public class MEXSolution : Sharpmake.Solution
 {
     public MEXSolution()
+        : base(typeof(EngineTarget))
     {
         Name = "MEX";
         Format = SolutionFormat.Slnx;
-        AddTargets(new Target(
-            Platform.win64,
-            DevEnv.vs2026,
-            Optimization.Debug | Optimization.Release | Optimization.Retail
-        ));
+        AddTargets(EngineTarget.GameTargets, EngineTarget.EditorTargets);
 
         IsFileNameToLower = false;
     }
 
     [Configure()]
-    public void ConfigureAll(Configuration conf, Target target)
+    public void ConfigureAll(Configuration conf, EngineTarget target)
     {
         conf.SolutionFileName = "[solution.Name]";
         conf.SolutionPath = @"[solution.SharpmakeCsPath]";
         conf.AddProject<EngineProject>(target);
+
+        if (target.BuildType == BuildType.Editor)
+        {
+            conf.AddProject<HazelnutProject>(target);
+            conf.SetStartupProject<HazelnutProject>();
+        }
     }
 }
 

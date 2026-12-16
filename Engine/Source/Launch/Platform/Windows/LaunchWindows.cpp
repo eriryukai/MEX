@@ -45,9 +45,22 @@ bool launchDebugger()
 	return true;
 }
 
+// Converts one wide command line argument to UTF-8, the encoding CreateApplication() expects.
+static std::string ToUtf8(const std::wstring& WideString)
+{
+	if (WideString.empty())
+	{
+		return std::string();
+	}
+
+	const int Length = WideCharToMultiByte(CP_UTF8, 0, WideString.c_str(), static_cast<int>(WideString.size()), nullptr, 0, nullptr, nullptr);
+	std::string Result(static_cast<size_t>(Length), '\0');
+	WideCharToMultiByte(CP_UTF8, 0, WideString.c_str(), static_cast<int>(WideString.size()), Result.data(), Length, nullptr, nullptr);
+	return Result;
+}
+
 int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _In_ LPSTR lpCmdLine, _In_ int nCmdShow)
 {
-	(void)hInstance;
 	(void)hPrevInstance;
 	(void)lpCmdLine;
 	(void)nCmdShow;
@@ -55,40 +68,40 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _
 #if _DEBUG
 	launchDebugger();
 #endif
-	int argc = 0;
-	// Retrieve and parse the full command line
-	LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
 
-	if (argv != nullptr) {
-		// Optional: Copy into a modern C++ container
-		std::vector<std::wstring> args(argv, argv + argc);
-
-		
-		for (int i = 1; i < argc; ++i) {
-			// Process args[i]
+	// The command line as UTF-8 argc/argv. Arguments[0] is the executable.
+	std::vector<std::string> Arguments;
+	int WideArgumentCount = 0;
+	LPWSTR* WideArguments = CommandLineToArgvW(GetCommandLineW(), &WideArgumentCount);
+	if (WideArguments != nullptr)
+	{
+		for (int Index = 0; Index < WideArgumentCount; ++Index)
+		{
+			Arguments.push_back(ToUtf8(WideArguments[Index]));
 		}
-		
 
 		// You MUST free the memory allocated by CommandLineToArgvW
-		LocalFree(argv);
+		LocalFree(WideArguments);
+	}
+
+	std::vector<char*> ArgumentPointers;
+	for (std::string& Argument : Arguments)
+	{
+		ArgumentPointers.push_back(Argument.data());
 	}
 
 	void* PlatformData = static_cast<void*>(hInstance);
 
-	ApplicationSpecification Specification;
-	Specification.Window.SetTitle("MortarEngine");
-	Specification.Window.SetWidth(1280);
-	Specification.Window.SetHeight(720);
-	Specification.Window.SetStartMaximized(true);
-	Specification.Window.SetResizable(true);
-	Specification.Window.SetDecorated(true);
-	Specification.VSync = true;
-	Specification.bEnabledImGui = true;
-	Application* app = new Application(Specification);
-	app->Initialize(PlatformData);
-	app->Tick();
-	app->Uninitialize();
-	delete app;
+	Application* App = CreateApplication(static_cast<int>(ArgumentPointers.size()), ArgumentPointers.data());
+	if (!App)
+	{
+		return 1;
+	}
+
+	App->Initialize(PlatformData);
+	App->Tick();
+	App->Uninitialize();
+	delete App;
 	return 0;
 }
 

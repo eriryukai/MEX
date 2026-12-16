@@ -29,3 +29,7 @@ void Engine::Uninitialize()
 {
     m_Subsystems.ShutdownAll();
 }
+
+void Engine::OnImGuiRender()
+{
+}
