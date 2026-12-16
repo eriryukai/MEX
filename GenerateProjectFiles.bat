@@ -38,7 +38,7 @@ if not exist "%SHARPMAKE_EXE%" (
 
 echo [MortarEngine] Generating project files...
 set "MAIN_SCRIPT_FWD=%MAIN_SCRIPT:\=/%"
-"%SHARPMAKE_EXE%" "/sources('%MAIN_SCRIPT_FWD%')" /verbose
+"%SHARPMAKE_EXE%" "/sources('%MAIN_SCRIPT_FWD%')" /verbose %*
 if errorlevel 1 (
     echo [ERROR] Sharpmake generation failed.
     set "RC=1"

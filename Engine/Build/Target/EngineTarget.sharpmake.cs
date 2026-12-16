@@ -1,5 +1,11 @@
 using System;
+using System.Linq;
 using Sharpmake;
+
+// Each platform is a folder of Platform, with the settings that go with it. IEnginePlatform and EnginePlatformRegistry are what they share.
+[module: Sharpmake.Include("Platform/IEnginePlatform.sharpmake.cs")]
+[module: Sharpmake.Include("Platform/EnginePlatformRegistry.sharpmake.cs")]
+[module: Sharpmake.Include("Platform/*/*.sharpmake.cs")]
 
 // What a build is for.
 //   Game   : the engine is the executable (the runtime).
@@ -23,8 +29,20 @@ public class EngineTarget : Target
         BuildType = buildType;
     }
 
-    // The configuration name, as shown in Visual Studio.
+    // The configuration name of the project, as shown in Visual Studio.     
     public override string Name
+    {
+        get
+        {
+            IEnginePlatform platform = EnginePlatformRegistry.Find(Platform);
+            string platformName = platform == null ? null : platform.SolutionPlatformName;
+            return platformName == null ? BaseName : BaseName + " " + platformName;
+        }
+    }
+
+    // The configuration name without the platform, as shown in the solution ("Debug", "Debug Editor"),
+    // where the platform is the platform column.
+    public string BaseName
     {
         get { return BuildType == BuildType.Editor ? Optimization + " Editor" : Optimization.ToString(); }
     }
@@ -35,35 +53,42 @@ public class EngineTarget : Target
         get { return BuildType == BuildType.Editor ? Optimization + "Editor" : Optimization.ToString(); }
     }
 
+    // The platform this target is for, defined in Build\Target\Platform\<Name>.
+    public IEnginePlatform EnginePlatform
+    {
+        get { return EnginePlatformRegistry.Get(Platform); }
+    }
+
     // The target of a third party project that goes with this one.
     public Target ToThirdPartyTarget()
     {
         return new Target(Platform, DevEnv, Optimization);
     }
 
-    // Runtime builds: the engine executable.
-    public static EngineTarget GameTargets
+    // Runtime builds: the engine executable, on every platform to generate.
+    public static EngineTarget[] GameTargets
     {
-        get
-        {
-            return new EngineTarget(
-                Platform.win64,
-                DevEnv.vs2026,
-                Optimization.Debug | Optimization.Release | Optimization.Retail,
-                BuildType.Game);
-        }
+        get { return CreateTargets(BuildType.Game, platform => platform.GameOptimizations); }
     }
 
-    // Editor builds. There is no Retail editor: Retail is what ships to players.
-    public static EngineTarget EditorTargets
+    // Editor builds, on the platforms that have an editor.
+    public static EngineTarget[] EditorTargets
     {
-        get
-        {
-            return new EngineTarget(
-                Platform.win64,
-                DevEnv.vs2026,
-                Optimization.Debug | Optimization.Release,
-                BuildType.Editor);
-        }
+        get { return CreateTargets(BuildType.Editor, platform => platform.EditorOptimizations); }
+    }
+
+    public static EngineTarget[] AllTargets
+    {
+        get { return GameTargets.Concat(EditorTargets).ToArray(); }
+    }
+
+    // One target per platform to generate (see EnginePlatformRegistry.Selected), skipping the ones with no
+    // optimization for this build type.
+    private static EngineTarget[] CreateTargets(BuildType buildType, Func<IEnginePlatform, Optimization> optimizations)
+    {
+        return EnginePlatformRegistry.Selected
+            .Where(platform => optimizations(platform) != 0)
+            .Select(platform => new EngineTarget(platform.SharpmakePlatform, platform.DevEnv, optimizations(platform), buildType))
+            .ToArray();
     }
 }

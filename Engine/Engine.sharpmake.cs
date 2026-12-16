@@ -19,7 +19,7 @@ public class EngineProject : ModuleProject
         : base(typeof(EngineTarget))
     {
         Name = "Engine";
-        AddTargets(EngineTarget.GameTargets, EngineTarget.EditorTargets);
+        AddTargets(EngineTarget.AllTargets);
 
         SourceRootPath = @"[project.SharpmakeCsPath]\Source";
 
@@ -66,7 +66,7 @@ public class EngineProject : ModuleProject
     public void ConfigureAll(Configuration conf, EngineTarget target)
     {
         conf.SolutionFolder = "Engine";
-        conf.ProjectFileName = "[project.Name]_[target.Platform]";
+        conf.ProjectFileName = "[project.Name]";
         conf.ProjectPath = @"[project.SharpmakeCsPath]\Intermediate\ProjectFiles";
         conf.TargetPath = @"[project.SharpmakeCsPath]\Binaries\[target.Platform]\[target.FolderName]";
         conf.IntermediatePath = @"[project.SharpmakeCsPath]\Intermediate\Build\[project.Name]\[target.Platform]\[target.FolderName]";
@@ -78,16 +78,6 @@ public class EngineProject : ModuleProject
             conf.Defines.Add("MORTAR_WITH_EDITOR");
             conf.ExportDefines.Add("MORTAR_WITH_EDITOR");
         }
-        else
-        {
-            if (target.Platform == Platform.win64)
-                conf.Options.Add(Options.Vc.Linker.SubSystem.Windows);
-
-            BuildShaderPipeline(conf);
-        }
-
-        // Nuget Dependencies
-        conf.ReferencesByNuGetPackage.Add("Microsoft.Direct3D.D3D12", "1.621.0");
 
         // Third party libraries are built once per optimization, whatever the build type.
         Target thirdPartyTarget = target.ToThirdPartyTarget();
@@ -97,24 +87,13 @@ public class EngineProject : ModuleProject
         conf.AddPrivateDependency<GlfwProject>(thirdPartyTarget);
         conf.AddPrivateDependency<ChocProject>(thirdPartyTarget);
         conf.AddPrivateDependency<NFDExtendedProject>(thirdPartyTarget);
-        conf.AddPrivateDependency<DirectX12Project>(thirdPartyTarget);
         conf.AddPublicDependency<ImGuiProject>(thirdPartyTarget);
         conf.AddPrivateDependency<YamlCppProject>(thirdPartyTarget);
 
+        target.EnginePlatform.ConfigureEngine(conf, target);
+
         //conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\Source");
         //conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\ThirdParty");
-
-        // Platform defines for the multi-platform entry point (Launch.cpp).
-        if (target.Platform == Platform.win64)
-        {
-            conf.Defines.Add("MORTAR_PLATFORM_WINDOWS");
-            conf.ExportDefines.Add("MORTAR_PLATFORM_WINDOWS");
-        }
-        else if (target.Platform == Platform.linux)
-        {
-            conf.Defines.Add("MORTAR_PLATFORM_LINUX");
-            conf.ExportDefines.Add("MORTAR_PLATFORM_LINUX");
-        }
 
         string configurationDefine = "MORTAR_CONFIGURATION_RETAIL";
         if (target.Optimization == Optimization.Debug)
@@ -127,7 +106,6 @@ public class EngineProject : ModuleProject
         //conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\Source\Public");
         //conf.IncludePaths.Add(@"[project.SharpmakeCsPath]\Source\Private");
 
-        conf.Options.Add(Options.Vc.General.PlatformToolset.v145);
         conf.Options.Add(Options.Vc.Compiler.CppLanguageStandard.Latest);
         // yaml-cpp and std::filesystem report errors by throwing.
         conf.Options.Add(Options.Vc.Compiler.Exceptions.Enable);

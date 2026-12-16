@@ -18,3 +18,40 @@
 
 Note: At the current stage of development, the engine doesnt have a proper project system yet. Look at how `EOC` project is links against `Engine`.
 
+## Platforms
+Each platform is a folder of `Engine/Build/Target/Platform` (`Windows`, `Linux`, `PS5`, `XboxSeries`, `Switch`) that holds its settings. `Engine/Source/**/Platform/<Name>/` holds its code, which builds on that platform only.
+
+The platforms share one `Engine` project. Pick the platform in Visual Studio's platform dropdown (`x64` is Windows, then `Linux`, ...): only the configurations of that platform are active, with its own defines and output folder (`Binaries/<platform>/<configuration>`). Each platform defines `MORTAR_PLATFORM_<NAME>` (`MORTAR_PLATFORM_WINDOWS`, `MORTAR_PLATFORM_LINUX`, `MORTAR_PLATFORM_XBOX_SERIES`, ...), so code that differs between platforms goes behind it:
+
+```cpp
+#ifdef MORTAR_PLATFORM_LINUX
+    // Linux only
+#endif
+```
+
+In the project itself, the configurations of a platform other than Windows are named after it (`Debug Linux`): Linux and Windows are both `x64` to Visual Studio, which needs the names to differ.
+
+`GenerateProjectFiles.bat` generates Windows. Ask for other platforms by name:
+
+```
+GenerateProjectFiles.bat "/platforms('Windows','Linux')"
+```
+
+- Linux is not generated yet: the shared third party libraries only have win64 targets, so asking for it fails to generate (see `Linux.sharpmake.cs`). Visual Studio needs the `Linux and embedded development with C++` workload to load Linux projects.
+- PS5, XboxSeries and Switch need the Sharpmake platform extension of their SDK (under NDA). Without it, asking for them is an error.
+
+### Adding a platform
+Add a folder such as `Platform/Switch/Switch.sharpmake.cs`:
+
+```csharp
+public class Switch : IEnginePlatform
+{
+    public string Name { get { return "Switch"; } }
+    public Platform? FindSharpmakePlatform() { return EnginePlatformRegistry.FindBuiltIn(Platform.nx); }
+    public void Configure(Project.Configuration conf, EngineTarget target) { /* SDK settings */ }
+}
+```
+
+There is no list to edit: `EnginePlatformRegistry` finds the class. `Name` and `FindSharpmakePlatform` are the only members a platform must implement (a pure virtual function, `= 0` in C++). The others have a default, replaced by declaring a public member with the same name: `EnabledByDefault`, `DevEnv`, `GameOptimizations`, `EditorOptimizations`, `SolutionPlatformName`, `Define`, and the hooks `Configure`, `ConfigureGame` and `ConfigureEditor`.
+
+A misspelled name is not an error, the platform just keeps the default. If a setting seems ignored, check the spelling first.
