@@ -5,6 +5,7 @@
 #include "OS/Window/Window.h"
 #include "Project.h"
 #include "ProjectSerializer.h"
+#include "ProjectWriter.h"
 
 #include "ImGui/ImGuiEx.h"
 
@@ -771,8 +772,8 @@ void EditorEngine::SaveProject()
 	if (!project)
 		return;
 
-	ProjectSerializer serializer(project);
-	serializer.Serialize(std::filesystem::path(project->GetConfig().ProjectDirectory) / project->GetConfig().ProjectFileName);
+	ProjectWriter writer(project);
+	writer.Write(std::filesystem::path(project->GetConfig().ProjectDirectory) / project->GetConfig().ProjectFileName);
 }
 
 void EditorEngine::CloseProject(bool unloadProject)

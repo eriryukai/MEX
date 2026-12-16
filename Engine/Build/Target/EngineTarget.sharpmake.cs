@@ -7,9 +7,12 @@ using Sharpmake;
 [module: Sharpmake.Include("Platform/EnginePlatformRegistry.sharpmake.cs")]
 [module: Sharpmake.Include("Platform/*/*.sharpmake.cs")]
 
-// What a build is for.
-//   Game   : the engine is the executable (the runtime).
-//   Editor : the engine is a static library, linked by the editor executable (Hazelnut).
+// The SKU: what a build is for. One configuration per SKU, so it is chosen when the project files are generated
+// and reaches the C++ as MORTAR_WITH_EDITOR (see Engine.sharpmake.cs and Source\Runtime\Core\Build\BuildMode.h).
+// Source\Runtime is built by both SKUs, Source\Editor by the Editor SKU only.
+//   Game   : EngineMode. The game, without the editor code.
+//   Editor : ToolMode. The editor code is compiled in. It is a SKU of the same engine, not a different engine.
+// How a SKU is packaged is a separate decision, see EngineProject.ConfigureOutput.
 [Fragment, Flags]
 public enum BuildType
 {

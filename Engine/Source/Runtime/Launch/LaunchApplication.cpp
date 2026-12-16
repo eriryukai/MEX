@@ -1,8 +1,10 @@
 // Copyright (c) CreationArt. All Rights Reserved.
 
 #include "Application.h"
+#include "Build/BuildMode.h"
 
-#ifndef MORTAR_WITH_EDITOR
+// The entry point of EngineMode. In ToolMode the editor (Hazelnut) provides CreateApplication instead.
+#if !MORTAR_WITH_EDITOR
 
 Application* CreateApplication(int ArgumentCount, char** Arguments)
 {
@@ -22,4 +24,4 @@ Application* CreateApplication(int ArgumentCount, char** Arguments)
 	return new Application(Specification);
 }
 
-#endif // MORTAR_WITH_EDITOR
+#endif // !MORTAR_WITH_EDITOR

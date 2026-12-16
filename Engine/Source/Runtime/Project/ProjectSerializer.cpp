@@ -10,32 +10,6 @@ ProjectSerializer::ProjectSerializer(std::shared_ptr<Project> project)
 {
 }
 
-void ProjectSerializer::Serialize(const std::filesystem::path& filepath)
-{
-	YAML::Emitter out;
-	out << YAML::BeginMap;
-	out << YAML::Key << "Project" << YAML::Value;
-	{
-		out << YAML::BeginMap;
-		out << YAML::Key << "Name" << YAML::Value << m_Project->m_Config.Name;
-		out << YAML::Key << "AssetDirectory" << YAML::Value << m_Project->m_Config.AssetDirectory;
-		out << YAML::Key << "AutoSave" << YAML::Value << m_Project->m_Config.EnableAutoSave;
-		out << YAML::Key << "AutoSaveInterval" << YAML::Value << m_Project->m_Config.AutoSaveIntervalSeconds;
-		out << YAML::EndMap;
-	}
-	out << YAML::EndMap;
-
-	std::ofstream fout(filepath);
-	if (!fout)
-	{
-		std::print("[Project] Failed to write project file '{}'.\n", filepath.string());
-		return;
-	}
-	fout << out.c_str();
-
-	m_Project->OnSerialized();
-}
-
 bool ProjectSerializer::Deserialize(const std::filesystem::path& filepath)
 {
 	std::ifstream stream(filepath);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Build/BuildMode.h"
 #include "ImGui/Colors.h"
 #include "ImGui/ImGuiFonts.h"
 #include "ImGui/ImGuiUtilities.h"
@@ -7,6 +8,8 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+
+EDITOR_ONLY_HEADER();
 
 // The subset of Hazel's ImGuiEx (Hazel/ImGui/ImGuiEx.h, ImGuiCore.h) that the editor uses:
 // modal message boxes and the two-column property grid.

@@ -6,10 +6,12 @@ using Sharpmake;
 
 [module: Sharpmake.Include("Build/Module/Module.sharpmake.cs")]
 [module: Sharpmake.Include("Build/Target/EngineTarget.sharpmake.cs")]
-[module: Sharpmake.Include("Source/Core/Core.sharpmake.cs")]
-[module: Sharpmake.Include("Source/Launch/Launch.sharpmake.cs")]
-[module: Sharpmake.Include("Source/Project/Project.sharpmake.cs")]
-[module: Sharpmake.Include("Source/Renderer/Renderer.sharpmake.cs")]
+// Runtime is built by both SKUs. Editor is built by the Editor SKU only (ToolMode), see ConfigureBuildMode.
+[module: Sharpmake.Include("Source/Runtime/Core/Core.sharpmake.cs")]
+[module: Sharpmake.Include("Source/Runtime/Launch/Launch.sharpmake.cs")]
+[module: Sharpmake.Include("Source/Runtime/Project/Project.sharpmake.cs")]
+[module: Sharpmake.Include("Source/Runtime/Renderer/Renderer.sharpmake.cs")]
+[module: Sharpmake.Include("Source/Editor/Editor.sharpmake.cs")]
 [module: Sharpmake.Include("ThirdParty/ThirdParty.sharpmake.cs")]
 
 [Sharpmake.Generate]
@@ -37,6 +39,7 @@ public class EngineProject : ModuleProject
         AddModule<LaunchModule>();
         AddModule<ProjectModule>();
         AddModule<RendererModule>();
+        AddModule<EditorModule>();
 
         AddShaderSources(Path.Combine(SharpmakeCsPath, "Shaders"));
     }
@@ -71,13 +74,8 @@ public class EngineProject : ModuleProject
         conf.TargetPath = @"[project.SharpmakeCsPath]\Binaries\[target.Platform]\[target.FolderName]";
         conf.IntermediatePath = @"[project.SharpmakeCsPath]\Intermediate\Build\[project.Name]\[target.Platform]\[target.FolderName]";
 
-        if (target.BuildType == BuildType.Editor)
-        {
-            conf.Output = Configuration.OutputType.Lib;
-
-            conf.Defines.Add("MORTAR_WITH_EDITOR");
-            conf.ExportDefines.Add("MORTAR_WITH_EDITOR");
-        }
+        ConfigureBuildMode(conf, target);
+        ConfigureOutput(conf, target);
 
         // Third party libraries are built once per optimization, whatever the build type.
         Target thirdPartyTarget = target.ToThirdPartyTarget();
@@ -109,6 +107,31 @@ public class EngineProject : ModuleProject
         conf.Options.Add(Options.Vc.Compiler.CppLanguageStandard.Latest);
         // yaml-cpp and std::filesystem report errors by throwing.
         conf.Options.Add(Options.Vc.Compiler.Exceptions.Enable);
+    }
+
+    // The SKU reaches the C++ here. The define is always there, 1 or 0, so that Core\Build\BuildMode.h can refuse a
+    // build that lost it. ExportDefines gives it to the projects that link the engine (Hazelnut).
+    void ConfigureBuildMode(Configuration conf, EngineTarget target)
+    {
+        bool toolMode = target.BuildType == BuildType.Editor;
+
+        string withEditor = "MORTAR_WITH_EDITOR=" + (toolMode ? "1" : "0");
+        conf.Defines.Add(withEditor);
+        conf.ExportDefines.Add(withEditor);
+
+        // The editor path: Source\Editor stays visible in the project, but only the ToolMode configurations build it.
+        // Anchored on the folder itself, so that where the repository sits does not matter.
+        if (!toolMode)
+            conf.SourceFilesBuildExcludeRegex.Add(Regex.Escape(Path.Combine(SharpmakeCsPath, "Source", "Editor")) + @"[\\/]");
+    }
+
+    // How the SKU is packaged, which is not the SKU. The game is the executable. In ToolMode the engine is a
+    // library that the editor executable (Hazelnut) links, so the editor runs in the same process. A different
+    // editor host changes this, and not the SKU.
+    void ConfigureOutput(Configuration conf, EngineTarget target)
+    {
+        if (target.BuildType == BuildType.Editor)
+            conf.Output = Configuration.OutputType.Lib;
     }
 
     public static void BuildShaderPipeline(Configuration conf)

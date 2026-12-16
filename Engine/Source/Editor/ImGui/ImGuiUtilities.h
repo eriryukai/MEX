@@ -7,12 +7,15 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 
+#include "Build/BuildMode.h"
 #include "ImGui/Colors.h"
 #include "imgui_stdlib.h"
 
 #include <algorithm>
 #include <string>
 #include <string_view>
+
+EDITOR_ONLY_HEADER();
 
 // The subset of Hazel's ImGui helpers (Hazel/ImGui/ImGuiUtilities.h) that the editor uses.
 namespace ImGuiEx {

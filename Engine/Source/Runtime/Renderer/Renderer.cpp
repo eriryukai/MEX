@@ -1,6 +1,7 @@
 // Copyright (c) CreationArt. All Rights Reserved.
 
 #include "Renderer.h"
+#include "Build/BuildMode.h"
 #include "OS/Window/Window.h"
 #include "RendererFactory.h"
 #include "ImGui/ImGuiRenderer.h"
@@ -39,10 +40,8 @@ void Renderer::Initialize(Window* window, bool bEnableImGui)
 		ImGuiSpecification ImGuiSpec;
 		ImGuiSpec.bEnabledKeyboardControls = true;
 		ImGuiSpec.bEnabledDocking = true;
-#ifndef MORTAR_WITH_EDITOR
-		// Placeholder UI for the runtime, which has none of its own yet. The editor draws its own.
-		ImGuiSpec.bShowDemoWindow = true;
-#endif
+		// Placeholder UI for EngineMode, which has none of its own yet. ToolMode draws the editor's.
+		ImGuiSpec.bShowDemoWindow = IsEngineMode();
 		ImGuiSpec.WindowHandle = window->GetNativeHandle();
 		ImGuiSpec.Device = m_RendererFactory->GetDevice();
 		ImGuiSpec.CommandQueue = m_RendererFactory->GetCommandQueue();

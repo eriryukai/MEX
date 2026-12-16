@@ -26,6 +26,10 @@ public:
 	~Project();
 
 	const ProjectConfig& GetConfig() const { return m_Config; }
+	ProjectConfig& GetConfig() { return m_Config; }
+
+	// Called by whoever wrote the project to its file, once it did.
+	void OnSerialized();
 
 	static std::shared_ptr<Project> GetActive() { return s_ActiveProject; }
 	static void SetActive(std::shared_ptr<Project> project);
@@ -53,13 +57,11 @@ public:
 		return s_ActiveProject->GetAssetDirectory();
 	}
 private:
-	void OnSerialized();
 	void OnDeserialized();
 
 private:
 	ProjectConfig m_Config;
 
-	friend class ProjectSettingsWindow;
 	friend class ProjectSerializer;
 
 	inline static std::shared_ptr<Project> s_ActiveProject;

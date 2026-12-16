@@ -18,6 +18,41 @@
 
 Note: At the current stage of development, the engine doesnt have a proper project system yet. Look at how `EOC` project is links against `Engine`.
 
+## Build modes (SKUs)
+The engine is built as one of two SKUs, chosen when the project files are generated, one configuration each:
+
+| Configuration | SKU | Mode in code | Output |
+|---|---|---|---|
+| `Debug`, `Release`, `Retail` | Game | EngineMode | the game executable |
+| `Debug Editor`, `Release Editor` | Editor | ToolMode | a library, linked by Hazelnut |
+
+ToolMode is the same engine with the editor code compiled in. The source is split the same way, like Unreal's Runtime and Editor:
+
+| Folder | Built by | Rule |
+|---|---|---|
+| `Engine/Source/Runtime/` | both SKUs | Never includes anything from `Source/Editor`. |
+| `Engine/Source/Editor/` | ToolMode only | Uses Runtime. Every header starts with `EDITOR_ONLY_HEADER();`, so a Runtime file that includes one fails to compile in EngineMode. |
+
+`Source/Editor` is the ToolMode half of the engine (writing projects, user preferences, the ImGui editor helpers). Hazelnut (`Hazelnut/`) is the editor's UI, built on top of it.
+
+The build defines `MORTAR_WITH_EDITOR` as `1` (ToolMode) or `0` (EngineMode), always, and `Engine/Source/Runtime/Core/Build/BuildMode.h` builds on it. A Runtime file sometimes has to know the mode. Keep that small, and pick the form by what the code needs:
+
+```cpp
+#include "Build/BuildMode.h"
+
+// Code that exists in both modes and behaves differently: the other branch is still checked by the compiler.
+ImGuiSpec.bShowDemoWindow = IsEngineMode();
+if constexpr (IsToolMode()) { /* reads uncooked data */ } else { /* reads cooked data */ }
+
+// Code that names an editor type belongs in Source/Editor. When that costs more than it is worth:
+#if MORTAR_WITH_EDITOR
+    // compiled in ToolMode only
+#endif
+IF_EDITOR(/* the same, for a statement or two */)
+```
+
+Not to be confused with the platform folders (`Platform/<Name>/`): the two are independent.
+
 ## Platforms
 Each platform is a folder of `Engine/Build/Target/Platform` (`Windows`, `Linux`, `PS5`, `XboxSeries`, `Switch`) that holds its settings. `Engine/Source/**/Platform/<Name>/` holds its code, which builds on that platform only.
 

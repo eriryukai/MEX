@@ -2,7 +2,7 @@
 
 #include "ImGui/ImGuiEx.h"
 
-#include "ProjectSerializer.h"
+#include "ProjectWriter.h"
 
 #include <filesystem>
 
@@ -42,8 +42,8 @@ void ProjectSettingsWindow::OnImGuiRender(bool& isOpen)
 
 	if (s_SerializeProject)
 	{
-		ProjectSerializer serializer(m_Project);
-		serializer.Serialize(GetProjectFilePath(m_Project->m_Config));
+		ProjectWriter writer(m_Project);
+		writer.Write(GetProjectFilePath(m_Project->GetConfig()));
 		s_SerializeProject = false;
 	}
 }
@@ -57,8 +57,8 @@ void ProjectSettingsWindow::OnClose()
 {
 	// Serialize on close
 
-	ProjectSerializer serializer(m_Project);
-	serializer.Serialize(GetProjectFilePath(m_Project->m_Config));
+	ProjectWriter writer(m_Project);
+	writer.Write(GetProjectFilePath(m_Project->GetConfig()));
 	s_SerializeProject = false;
 }
 
@@ -71,15 +71,15 @@ void ProjectSettingsWindow::RenderGeneralSettings()
 
 		{
 			ImGuiEx::ScopedDisable disable;
-			ImGuiEx::Property("Name", m_Project->m_Config.Name);
-			ImGuiEx::Property("Asset Directory", m_Project->m_Config.AssetDirectory);
-			ImGuiEx::Property("Project Directory", m_Project->m_Config.ProjectDirectory);
+			ImGuiEx::Property("Name", m_Project->GetConfig().Name);
+			ImGuiEx::Property("Asset Directory", m_Project->GetConfig().AssetDirectory);
+			ImGuiEx::Property("Project Directory", m_Project->GetConfig().ProjectDirectory);
 		}
 
-		if (ImGuiEx::Property("Auto-save", m_Project->m_Config.EnableAutoSave))
+		if (ImGuiEx::Property("Auto-save", m_Project->GetConfig().EnableAutoSave))
 			s_SerializeProject = true;
 
-		if (ImGuiEx::PropertySlider("Auto save interval (seconds)", m_Project->m_Config.AutoSaveIntervalSeconds, 60, 7200)) // 1 minute to 2 hours allowed range for auto-save.  Somewhat arbitrary...
+		if (ImGuiEx::PropertySlider("Auto save interval (seconds)", m_Project->GetConfig().AutoSaveIntervalSeconds, 60, 7200)) // 1 minute to 2 hours allowed range for auto-save.  Somewhat arbitrary...
 			s_SerializeProject = true;
 
 		ImGuiEx::EndPropertyGrid();

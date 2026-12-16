@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Build/BuildMode.h"
 #include "Project.h"
 
 #include <ctime>
@@ -8,6 +9,8 @@
 #include <map>
 #include <memory>
 #include <string>
+
+EDITOR_ONLY_HEADER();
 
 struct RecentProject
 {

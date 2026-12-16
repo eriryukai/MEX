@@ -1,6 +1,7 @@
 #include "EditorEngine.h"
 
 #include "Application.h"
+#include "Build/BuildMode.h"
 #include "FileSystem.h"
 #include "UserPreferences.h"
 
@@ -8,6 +9,10 @@
 #include <memory>
 #include <string>
 #include <string_view>
+
+// Hazelnut is the editor, so it is ToolMode by definition. Sharpmake only makes it for the Editor SKU, this is what
+// says so to the compiler.
+static_assert(IsToolMode(), "Hazelnut only builds as ToolMode: its project exists for the Editor SKU only.");
 
 class HazelnutApplication : public Application
 {
