@@ -432,3 +432,10 @@ FodyWeavers.xsd
 
 # Dear ImGui window layout, written to the working directory at run time
 imgui.ini
+
+# Lore version control data and Lore-only assets (tracked by Lore, not Git)
+/.lore/
+/Content/
+
+# JetBrains Rider
+/.idea/

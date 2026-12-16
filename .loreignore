@@ -1,0 +1,26 @@
+# Git data (including submodules)
+**/.git
+
+# IDE and machine-local files
+/.vs/
+/.idea/
+imgui.ini
+
+# Secrets
+*.env
+*.pfx
+
+# Generated / restored
+/MEX.slnx
+/packages/
+/Engine/Binaries/
+/Engine/intermediate/
+/Engine/Shaders/bin/
+/Engine/Shaders/obj/
+/Engine/ThirdParty/**/bin/
+/Engine/ThirdParty/**/obj/
+/Engine/ThirdParty/imgui/binaries/
+/Engine/ThirdParty/imgui/intermediate/
+/Engine/ThirdParty/nativefiledialog-extended/**/*.obj
+*.pdb
+*.tlog/
