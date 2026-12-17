@@ -1,0 +1,89 @@
+<!-- Copyright (c) CreationArt. All Rights Reserved. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:cap="using:MortarEngine.Editor.Managed.UI.Caption"
+        xmlns:styling="using:MortarEngine.Editor.Managed.Styling"
+        xmlns:tb="using:MortarEngine.Editor.Managed.UI.TitleBar"
+        xmlns:vm="using:MortarEngine.Editor.Managed.UI.ProjectBrowser"
+        x:DataType="vm:ProjectBrowserViewModel"
+        x:Class="MortarEngine.Editor.Managed.UI.ProjectBrowser.ProjectBrowserWindow"
+        Title="Project Browser"
+        Width="760"
+        Height="560"
+        MinWidth="600"
+        MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        UseLayoutRounding="True"
+        Background="{StaticResource EditorWindowBackground}"
+        WindowDecorations="BorderOnly">
+    <DockPanel>
+        <cap:DialogTitleBar DockPanel.Dock="Top" />
+        <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="24,20">
+            <StackPanel Orientation="Horizontal" Spacing="14">
+                <tb:BrandMark />
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Classes="title" Text="MortarEngine" />
+                    <TextBlock Classes="muted" Text="Open a recent project, browse for one, or create a new project." />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,18,0,0">
+                <Button Classes="accent" Padding="14,7" Click="OnNewProject">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <styling:EditorIcon Glyph="File" />
+                        <TextBlock Text="New Project..." VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Padding="14,7" Click="OnOpenProject">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <styling:EditorIcon Glyph="FolderOpen" />
+                        <TextBlock Text="Open Project..." VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <StackPanel Grid.Row="2" Margin="0,18,0,8" Spacing="10">
+                <Border Classes="card"
+                        Padding="12,8"
+                        BorderBrush="{StaticResource EditorDangerText}"
+                        IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock x:Name="ProblemText" Classes="error" Text="{Binding Problem}" />
+                </Border>
+                <TextBlock Classes="heading" FontSize="13" Text="Recent Projects" />
+            </StackPanel>
+
+            <Panel Grid.Row="3">
+                <Border Classes="card" Padding="16" VerticalAlignment="Top" IsVisible="{Binding !HasRecentProjects}">
+                    <TextBlock Classes="muted" Text="No recent projects yet. Create or open one to get started." />
+                </Border>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasRecentProjects}">
+                    <ItemsControl ItemsSource="{Binding RecentProjects}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="6" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RecentProject">
+                                <Button HorizontalAlignment="Stretch"
+                                        HorizontalContentAlignment="Stretch"
+                                        Padding="12,9"
+                                        Cursor="Hand"
+                                        Click="OnOpenRecent"
+                                        AutomationProperties.Name="{Binding Name}">
+                                    <DockPanel HorizontalSpacing="12">
+                                        <styling:EditorIcon Glyph="Cube" Size="22" Foreground="{StaticResource EditorAccent}" />
+                                        <StackPanel Spacing="1">
+                                            <TextBlock Classes="heading" FontSize="13" Text="{Binding Name}" />
+                                            <TextBlock Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" Text="{Binding FilePath}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Panel>
+        </Grid>
+    </DockPanel>
+</Window>

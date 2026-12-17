@@ -2,6 +2,7 @@ using Sharpmake;
 
 [module: Sharpmake.Include(@"Engine\Engine.sharpmake.cs")]
 [module: Sharpmake.Include(@"Hazelnut\Hazelnut.sharpmake.cs")]
+[module: Sharpmake.Include(@"Editor\Editor.sharpmake.cs")]
 
 [Sharpmake.Generate]
 public class MEXSolution : Sharpmake.Solution
@@ -27,6 +28,9 @@ public class MEXSolution : Sharpmake.Solution
         {
             conf.AddProject<HazelnutProject>(target);
             conf.SetStartupProject<HazelnutProject>();
+
+            conf.AddProject<EditorInteropProject>(target);
+            conf.AddProject<EditorProject>(EditorProject.GetManagedTarget(target));
         }
     }
 }

@@ -1,0 +1,127 @@
+<!-- Copyright (c) CreationArt. All Rights Reserved. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:styling="using:MortarEngine.Editor.Managed.Styling"
+             xmlns:scene="using:MortarEngine.Editor.Managed.Scene"
+             xmlns:vm="using:MortarEngine.Editor.Managed.UI.Details"
+             x:DataType="vm:DetailsViewModel"
+             x:Class="MortarEngine.Editor.Managed.UI.Details.DetailsPanel">
+    <UserControl.DataTemplates>
+        <DataTemplate x:DataType="scene:NumberRow">
+            <Grid ColumnDefinitions="96,*" ColumnSpacing="3">
+                <TextBlock Classes="label" Text="{Binding Label}" />
+                <TextBox Grid.Column="1" Text="{Binding Value}" />
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:DataType="scene:VectorRow">
+            <Grid ColumnDefinitions="96,*,*,*" ColumnSpacing="3">
+                <TextBlock Classes="label" Text="{Binding Label}" />
+                <TextBox Grid.Column="1" MinWidth="0" Text="{Binding X}" />
+                <TextBox Grid.Column="2" MinWidth="0" Text="{Binding Y}" />
+                <TextBox Grid.Column="3" MinWidth="0" Text="{Binding Z}" />
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:DataType="scene:ToggleRow">
+            <Grid ColumnDefinitions="96,*" ColumnSpacing="3">
+                <TextBlock Classes="label" Text="{Binding Label}" />
+                <CheckBox Grid.Column="1" IsChecked="{Binding IsOn}" />
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:DataType="scene:ChoiceRow">
+            <Grid ColumnDefinitions="96,*" ColumnSpacing="3">
+                <TextBlock Classes="label" Text="{Binding Label}" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <Panel>
+        <TextBlock Classes="muted"
+                   Text="Select an actor to view its details."
+                   TextWrapping="Wrap"
+                   TextAlignment="Center"
+                   HorizontalAlignment="Center"
+                   Margin="12,24"
+                   IsVisible="{Binding Hierarchy.SelectedActor, Converter={x:Static ObjectConverters.IsNull}}" />
+
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                      IsVisible="{Binding Hierarchy.SelectedActor, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel Spacing="8" Margin="8" DataContext="{Binding Hierarchy.SelectedActor}" x:DataType="scene:SceneActor">
+                <Border Classes="card" Padding="8">
+                    <StackPanel Spacing="5">
+                        <TextBox Text="{Binding Name, Mode=OneWay}" FontSize="14" FontWeight="SemiBold" />
+                        <TextBlock Classes="muted" FontSize="10" Text="{Binding Uuid, StringFormat='UUID {0}'}" />
+                    </StackPanel>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding Sections}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="scene:DetailsSection">
+                            <Border Classes="card">
+                                <StackPanel>
+                                    <Border Classes="card-header">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right"
+                                                    Classes="toolbar"
+                                                    Padding="4,2"
+                                                    ToolTip.Tip="Component options"
+                                                    IsVisible="{Binding IsComponent}">
+                                                <styling:EditorIcon Glyph="Settings" Size="12" Foreground="{StaticResource EditorTextMuted}" />
+                                                <Button.Flyout>
+                                                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                        <MenuItem Header="Reset" />
+                                                        <Separator />
+                                                        <MenuItem Header="Remove" Foreground="{StaticResource EditorDangerText}" />
+                                                    </MenuFlyout>
+                                                </Button.Flyout>
+                                            </Button>
+                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                <styling:EditorIcon Image="{Binding Image}" Size="14" />
+                                                <TextBlock Classes="heading" Text="{Binding Title}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding Rows}" Margin="8,7">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="5" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Classes="accent"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Padding="8,6">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <styling:EditorIcon Image="Editor/Generic/Plus.png" Size="11" />
+                        <TextBlock Text="Add Component" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout Placement="Bottom">
+                            <MenuItem Header="Gameplay">
+                                <MenuItem Header="Rotator" />
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Header="Rendering">
+                                <MenuItem Header="Camera" />
+                                <MenuItem Header="Directional Light" />
+                                <MenuItem Header="Static Mesh" />
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </StackPanel>
+        </ScrollViewer>
+    </Panel>
+</UserControl>

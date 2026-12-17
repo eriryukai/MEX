@@ -1,0 +1,50 @@
+<!-- Copyright (c) CreationArt. All Rights Reserved. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:cap="using:MortarEngine.Editor.Managed.UI.Caption"
+        x:Class="MortarEngine.Editor.Managed.UI.Settings.EditorSettingsWindow"
+        Title="Editor Settings"
+        Width="680"
+        Height="420"
+        MinWidth="520"
+        MinHeight="320"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        UseLayoutRounding="True"
+        Background="{StaticResource EditorWindowBackground}"
+        WindowDecorations="BorderOnly">
+    <DockPanel>
+        <cap:DialogTitleBar DockPanel.Dock="Top" />
+        <Button DockPanel.Dock="Bottom"
+                Content="Close"
+                Padding="18,6"
+                Margin="18,0,18,18"
+                HorizontalAlignment="Right"
+                IsCancel="True"
+                Click="OnClose" />
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="18,14" Spacing="12">
+                <TextBlock Classes="title" Text="Editor Settings" />
+
+                <!-- UI only: there is no viewport camera to set up yet. -->
+                <Border Classes="card">
+                    <StackPanel>
+                        <Border Classes="card-header">
+                            <TextBlock Classes="heading" Text="Viewport" />
+                        </Border>
+                        <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" Margin="12,10">
+                            <TextBlock Classes="label" Text="Camera Speed" />
+                            <TextBox Grid.Column="1" Text="4" />
+                            <TextBlock Grid.Row="1" Classes="label" Text="Camera Yaw (degrees)" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Text="0" />
+                            <TextBlock Grid.Row="2" Classes="label" Text="Camera Pitch (degrees)" />
+                            <TextBox Grid.Row="2" Grid.Column="1" Text="-15" />
+                            <TextBlock Grid.Row="3" Classes="label" Text="Last Scene" />
+                            <TextBox Grid.Row="3" Grid.Column="1" IsReadOnly="True" PlaceholderText="None" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

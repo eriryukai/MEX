@@ -1,0 +1,77 @@
+<!-- Copyright (c) CreationArt. All Rights Reserved. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:styling="using:MortarEngine.Editor.Managed.Styling"
+             xmlns:ui="using:MortarEngine.Editor.Managed.UI"
+             xmlns:toolbar="using:MortarEngine.Editor.Managed.UI.Toolbar"
+             x:DataType="ui:MainWindowViewModel"
+             x:Class="MortarEngine.Editor.Managed.UI.Toolbar.MainToolbar">
+    <!-- On its own row under the title bar: saving and undo, the transport in the middle, the open project. -->
+    <Border Height="44"
+            Background="{StaticResource EditorWindowBackground}"
+            BorderBrush="{StaticResource EditorBorderSubtle}"
+            BorderThickness="0,0,0,1"
+            Padding="12,0">
+        <Panel>
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        Spacing="2">
+                <Button Classes="toolbar" ToolTip.Tip="Save the scene">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <styling:EditorIcon Glyph="Save" Size="15" />
+                        <TextBlock Text="Save" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="toolbar" ToolTip.Tip="Save everything that changed">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <styling:EditorIcon Glyph="SaveAll" Size="15" />
+                        <TextBlock Text="All" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Border Width="1" Height="22" Margin="8,0" Background="{StaticResource EditorBorderStrong}" />
+                <Button Classes="toolbar" IsEnabled="False" ToolTip.Tip="Undo">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <styling:EditorIcon Glyph="Undo" Size="15" />
+                        <TextBlock Text="Undo" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="toolbar" IsEnabled="False" ToolTip.Tip="Redo">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <styling:EditorIcon Glyph="Redo" Size="15" />
+                        <TextBlock Text="Redo" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="8">
+                <toolbar:TransportControls DataContext="{Binding Transport}" />
+                <Button Classes="toolbar" ToolTip.Tip="Run the game on its own">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <styling:EditorIcon Image="Editor/Viewport/Simulate.png" IsTinted="False" Size="15" />
+                        <TextBlock Text="Launch" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <Border HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Background="{StaticResource EditorBackgroundDark}"
+                    BorderBrush="{StaticResource EditorBorderStrong}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="8,4"
+                    ToolTip.Tip="{Binding State.Project.FilePath}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <styling:EditorIcon Image="Editor/Generic/Gear.png"
+                                        Size="14"
+                                        Foreground="{StaticResource EditorAccent}" />
+                    <TextBlock Classes="heading" Text="{Binding State.Project.Name}" />
+                </StackPanel>
+            </Border>
+        </Panel>
+    </Border>
+</UserControl>

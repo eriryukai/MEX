@@ -1,0 +1,54 @@
+<!-- Copyright (c) CreationArt. All Rights Reserved. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:styling="using:MortarEngine.Editor.Managed.Styling"
+             xmlns:vm="using:MortarEngine.Editor.Managed.UI.Viewport"
+             x:DataType="vm:ViewportViewModel"
+             x:Class="MortarEngine.Editor.Managed.UI.Viewport.ViewportPanel">
+    <Panel Background="{StaticResource EditorViewportBackground}">
+        <!-- The transform tools float over the view and cover no more of it than they need. -->
+        <Border HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                Margin="8"
+                Padding="3"
+                Background="{StaticResource EditorBackgroundDark}"
+                BorderBrush="{StaticResource EditorBorderStrong}"
+                BorderThickness="1"
+                CornerRadius="6">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+                <RadioButton Classes="tool"
+                             Theme="{StaticResource {x:Type ToggleButton}}"
+                             IsChecked="True"
+                             ToolTip.Tip="Select (Q)">
+                    <styling:EditorIcon Image="Editor/Generic/Pointer.png" />
+                </RadioButton>
+                <RadioButton Classes="tool"
+                             Theme="{StaticResource {x:Type ToggleButton}}"
+                             ToolTip.Tip="Move (W)">
+                    <styling:EditorIcon Image="Editor/Viewport/MoveTool.png" />
+                </RadioButton>
+                <RadioButton Classes="tool"
+                             Theme="{StaticResource {x:Type ToggleButton}}"
+                             ToolTip.Tip="Rotate (E)">
+                    <styling:EditorIcon Image="Editor/Viewport/RotateTool.png" />
+                </RadioButton>
+                <RadioButton Classes="tool"
+                             Theme="{StaticResource {x:Type ToggleButton}}"
+                             ToolTip.Tip="Scale (R)">
+                    <styling:EditorIcon Image="Editor/Viewport/ScaleTool.png" />
+                </RadioButton>
+            </StackPanel>
+        </Border>
+
+        <Border HorizontalAlignment="Left"
+                VerticalAlignment="Bottom"
+                Margin="12"
+                Padding="10,6"
+                Background="{StaticResource EditorBackgroundDark}"
+                BorderBrush="{StaticResource EditorBorderStrong}"
+                BorderThickness="1"
+                CornerRadius="4">
+            <TextBlock Classes="muted" Text="{Binding Status}" />
+        </Border>
+    </Panel>
+</UserControl>

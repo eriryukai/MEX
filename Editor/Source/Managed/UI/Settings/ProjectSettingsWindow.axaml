@@ -1,0 +1,71 @@
+<!-- Copyright (c) CreationArt. All Rights Reserved. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:cap="using:MortarEngine.Editor.Managed.UI.Caption"
+        xmlns:vm="using:MortarEngine.Editor.Managed.UI.Settings"
+        x:DataType="vm:ProjectSettingsViewModel"
+        x:Class="MortarEngine.Editor.Managed.UI.Settings.ProjectSettingsWindow"
+        Title="Project Settings"
+        Width="680"
+        Height="480"
+        MinWidth="520"
+        MinHeight="380"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        UseLayoutRounding="True"
+        Background="{StaticResource EditorWindowBackground}"
+        WindowDecorations="BorderOnly">
+    <DockPanel>
+        <cap:DialogTitleBar DockPanel.Dock="Top" />
+        <Button DockPanel.Dock="Bottom"
+                Content="Close"
+                Padding="18,6"
+                Margin="18,0,18,18"
+                HorizontalAlignment="Right"
+                IsCancel="True"
+                Click="OnClose" />
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="18,14" Spacing="12">
+                <TextBlock Classes="title" Text="Project Settings" />
+
+                <Border Classes="card">
+                    <StackPanel>
+                        <Border Classes="card-header">
+                            <TextBlock Classes="heading" Text="General" />
+                        </Border>
+                        <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" Margin="12,10">
+                            <TextBlock Classes="label" Text="Project Name" />
+                            <TextBox Grid.Column="1" IsReadOnly="True" Text="{Binding Project.Name, Mode=OneWay}" />
+                            <TextBlock Grid.Row="1" Classes="label" Text="Asset Directory" />
+                            <TextBox Grid.Row="1" Grid.Column="1" IsReadOnly="True" Text="{Binding Project.AssetDirectory, Mode=OneWay}" />
+                            <TextBlock Grid.Row="2" Classes="label" Text="File" />
+                            <TextBox Grid.Row="2" Grid.Column="1" IsReadOnly="True" Text="{Binding Project.FilePath, Mode=OneWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card">
+                    <StackPanel>
+                        <Border Classes="card-header">
+                            <TextBlock Classes="heading" Text="Auto-save" />
+                        </Border>
+                        <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" RowSpacing="6" Margin="12,10">
+                            <TextBlock Classes="label" Text="Auto-save" />
+                            <CheckBox Grid.Column="1" IsChecked="{Binding AutoSave}" AutomationProperties.Name="Auto-save" />
+                            <TextBlock Grid.Row="1" Classes="label" Text="Interval (seconds)" />
+                            <TextBox x:Name="IntervalBox"
+                                     Grid.Row="1"
+                                     Grid.Column="1"
+                                     KeyDown="OnIntervalKeyDown"
+                                     Text="{Binding AutoSaveInterval, UpdateSourceTrigger=LostFocus}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Classes="error"
+                           Text="{Binding Problem}"
+                           IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

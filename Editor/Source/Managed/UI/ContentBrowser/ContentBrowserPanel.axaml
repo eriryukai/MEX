@@ -1,0 +1,290 @@
+<!-- Copyright (c) CreationArt. All Rights Reserved. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:styling="using:MortarEngine.Editor.Managed.Styling"
+             xmlns:scene="using:MortarEngine.Editor.Managed.Scene"
+             xmlns:vm="using:MortarEngine.Editor.Managed.UI.ContentBrowser"
+             x:DataType="vm:ContentBrowserViewModel"
+             x:Class="MortarEngine.Editor.Managed.UI.ContentBrowser.ContentBrowserPanel">
+    <UserControl.Resources>
+        <DataTemplate x:Key="ActorKindTemplate" x:DataType="scene:ActorKind">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <styling:EditorIcon Image="{Binding Image}" Size="15" />
+                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Folder.png has its own colours, the other images take the text colour. -->
+        <DataTemplate x:Key="TileTemplate" x:DataType="scene:ContentItem">
+            <StackPanel Spacing="4" Width="{Binding $parent[ListBox].((vm:ContentBrowserViewModel)DataContext).TileSize}">
+                <Border Background="{StaticResource EditorPropertyField}"
+                        CornerRadius="4"
+                        Height="{Binding $parent[ListBox].((vm:ContentBrowserViewModel)DataContext).TileSize}">
+                    <styling:EditorIcon Image="{Binding Image}"
+                                        IsTinted="{Binding !IsFolder}"
+                                        Foreground="{StaticResource EditorText}"
+                                        Size="{Binding $parent[ListBox].((vm:ContentBrowserViewModel)DataContext).ThumbnailSize}" />
+                </Border>
+                <TextBlock Text="{Binding Name}"
+                           FontSize="11"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap"
+                           MaxLines="2"
+                           TextTrimming="CharacterEllipsis" />
+                <Panel IsVisible="{Binding !IsFolder}">
+                    <TextBlock Text="{Binding TypeLabel}"
+                               FontSize="9"
+                               Opacity="0.75"
+                               TextAlignment="Center"
+                               IsVisible="{Binding $parent[ListBox].((vm:ContentBrowserViewModel)DataContext).ShowAssetTypes}" />
+                </Panel>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ListTemplate" x:DataType="scene:ContentItem">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <styling:EditorIcon Image="{Binding Image}" IsTinted="{Binding !IsFolder}" Size="20" />
+                <TextBlock Classes="label" Text="{Binding Name}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ColumnsTemplate" x:DataType="scene:ContentItem">
+            <Grid ColumnDefinitions="*,120,2*">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <styling:EditorIcon Image="{Binding Image}" IsTinted="{Binding !IsFolder}" Size="20" />
+                    <TextBlock Classes="label" Text="{Binding Name}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="label" FontSize="10" Opacity="0.7" Text="{Binding TypeLabel}" />
+                <TextBlock Grid.Column="2"
+                           Classes="label"
+                           FontSize="11"
+                           Opacity="0.7"
+                           TextTrimming="CharacterEllipsis"
+                           Text="{Binding Path}" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid ColumnDefinitions="200,4,*">
+        <!-- Folder tree -->
+        <Border Background="{StaticResource EditorBackgroundDark}">
+            <TreeView ItemsSource="{Binding Folders}" Margin="4">
+                <TreeView.Styles>
+                    <Style Selector="TreeViewItem">
+                        <Setter Property="IsExpanded" Value="True" />
+                    </Style>
+                </TreeView.Styles>
+                <TreeView.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Create">
+                            <MenuItem Header="Level" />
+                            <MenuItem Header="Actor Asset..." Click="OnCreateActorAsset" />
+                            <MenuItem Header="Prefab from Selected Actor" />
+                        </MenuItem>
+                        <MenuItem Header="New Folder" />
+                        <MenuItem Header="Add / Import Content">
+                            <MenuItem Header="Import Assets..." />
+                            <MenuItem Header="Add Actor to Scene"
+                                      ItemsSource="{x:Static scene:ActorKind.All}"
+                                      ItemTemplate="{StaticResource ActorKindTemplate}" />
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Show in Explorer" />
+                        <MenuItem Header="Save All" />
+                        <MenuItem Header="Rename" />
+                        <Separator />
+                        <MenuItem Header="Delete" Foreground="{StaticResource EditorDangerText}" />
+                    </ContextMenu>
+                </TreeView.ContextMenu>
+                <TreeView.ItemTemplate>
+                    <TreeDataTemplate x:DataType="scene:ContentFolder" ItemsSource="{Binding Children}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <styling:EditorIcon Image="Editor/ContentBrowser/Folder.png" IsTinted="False" Size="15" />
+                            <TextBlock Classes="label" Text="{Binding Name}" />
+                        </StackPanel>
+                    </TreeDataTemplate>
+                </TreeView.ItemTemplate>
+            </TreeView>
+        </Border>
+
+        <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+        <DockPanel Grid.Column="2">
+            <Border DockPanel.Dock="Top" Classes="panel-toolbar">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="toolbar" ToolTip.Tip="Content Browser settings">
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem Header="View Style">
+                                    <MenuItem Header="Tiles" ToggleType="Radio" GroupName="ContentView" IsChecked="{Binding IsTiles, Mode=TwoWay}" />
+                                    <MenuItem Header="List" ToggleType="Radio" GroupName="ContentView" IsChecked="{Binding IsList, Mode=TwoWay}" />
+                                    <MenuItem Header="Columns" ToggleType="Radio" GroupName="ContentView" IsChecked="{Binding IsColumns, Mode=TwoWay}" />
+                                </MenuItem>
+                                <MenuItem Header="Asset Filter">
+                                    <MenuItem Header="All" ToggleType="Radio" GroupName="ContentFilter" IsChecked="True" />
+                                    <MenuItem Header="Scenes" ToggleType="Radio" GroupName="ContentFilter" />
+                                    <MenuItem Header="Meshes" ToggleType="Radio" GroupName="ContentFilter" />
+                                    <MenuItem Header="Textures" ToggleType="Radio" GroupName="ContentFilter" />
+                                    <MenuItem Header="Other" ToggleType="Radio" GroupName="ContentFilter" />
+                                </MenuItem>
+                                <Separator />
+                                <MenuItem Header="Show Folders" ToggleType="CheckBox" IsChecked="True" />
+                                <MenuItem Header="Search All Folders" ToggleType="CheckBox" IsChecked="True" />
+                                <MenuItem Header="Show Asset Types" ToggleType="CheckBox" IsChecked="{Binding ShowAssetTypes, Mode=TwoWay}" />
+                                <Separator />
+                                <MenuItem Header="Show Engine Content" ToggleType="CheckBox" />
+                                <MenuItem Header="Show Plugin Content" ToggleType="CheckBox" />
+                                <Separator />
+                                <MenuItem StaysOpenOnClick="True">
+                                    <MenuItem.Header>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Classes="label" Text="Thumbnail Size" />
+                                            <Slider Minimum="64" Maximum="256" Width="120" Value="{Binding ThumbnailSize}" />
+                                        </StackPanel>
+                                    </MenuItem.Header>
+                                </MenuItem>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                        <styling:EditorIcon Glyph="Settings" />
+                    </Button>
+
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button Classes="toolbar" ToolTip.Tip="Create content or add an actor">
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                    <MenuItem Header="New Folder" />
+                                    <MenuItem Header="New Level" />
+                                    <MenuItem Header="Actor Asset..." Click="OnCreateActorAsset" />
+                                    <MenuItem Header="Prefab from Selected Actor" />
+                                    <Separator />
+                                    <MenuItem Header="Add Actor"
+                                              ItemsSource="{x:Static scene:ActorKind.All}"
+                                              ItemTemplate="{StaticResource ActorKindTemplate}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <styling:EditorIcon Image="Editor/Generic/Plus.png" Size="11" Foreground="{StaticResource EditorAccent}" />
+                                <TextBlock Text="Add" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="toolbar" Content="Import" ToolTip.Tip="Import one or more assets into the current folder" />
+                        <Button Classes="toolbar" Content="Save All" ToolTip.Tip="Save all modified content" />
+                        <Border Width="1" Height="18" Margin="5,0" Background="{StaticResource EditorBorderStrong}" />
+                        <Button Classes="toolbar" IsEnabled="False" ToolTip.Tip="Previous folder">
+                            <styling:EditorIcon Glyph="Back" />
+                        </Button>
+                        <Button Classes="toolbar" IsEnabled="False" ToolTip.Tip="Next folder">
+                            <styling:EditorIcon Glyph="Forward" />
+                        </Button>
+                        <Button Classes="toolbar" ToolTip.Tip="Refresh">
+                            <styling:EditorIcon Glyph="Refresh" />
+                        </Button>
+                        <Button Classes="toolbar" ToolTip.Tip="Clear the thumbnail cache">
+                            <styling:EditorIcon Glyph="Clear" />
+                        </Button>
+                        <Border Width="1" Height="18" Margin="5,0" Background="{StaticResource EditorBorderStrong}" />
+                        <TextBox Width="200" PlaceholderText="Search...">
+                            <TextBox.InnerLeftContent>
+                                <styling:EditorIcon Glyph="Magnify" Size="13" Margin="6,0,0,0" Foreground="{StaticResource EditorTextMuted}" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Breadcrumbs -->
+            <Border DockPanel.Dock="Top" Background="{StaticResource EditorPropertyField}" Padding="8,4">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <styling:EditorIcon Image="Editor/ContentBrowser/Folder.png" IsTinted="False" Size="14" />
+                    <TextBlock Classes="label" Cursor="Hand" Text="Project" />
+                    <TextBlock Classes="muted" Text="/" />
+                    <TextBlock Classes="label" Cursor="Hand" Text="{Binding AssetDirectory}" />
+                </StackPanel>
+            </Border>
+
+            <Border DockPanel.Dock="Bottom" Background="{StaticResource EditorBackgroundDark}" Padding="8,5">
+                <TextBlock Classes="muted" FontSize="11" Text="{Binding DisplayPath}" />
+            </Border>
+
+            <Grid DockPanel.Dock="Top"
+                  ColumnDefinitions="*,120,2*"
+                  Margin="14,6,14,0"
+                  IsVisible="{Binding IsColumns}">
+                <TextBlock Classes="muted" FontSize="10" Text="Name" />
+                <TextBlock Grid.Column="1" Classes="muted" FontSize="10" Text="Type" />
+                <TextBlock Grid.Column="2" Classes="muted" FontSize="10" Text="Path" />
+            </Grid>
+
+            <Panel>
+                <TextBlock Classes="muted"
+                           Text="No assets loaded"
+                           HorizontalAlignment="Center"
+                           Margin="0,24"
+                           IsVisible="{Binding !HasItems}" />
+
+                <ListBox x:Name="Assets"
+                         Classes.tiles="{Binding IsTiles}"
+                         Classes.list="{Binding IsList}"
+                         Classes.columns="{Binding IsColumns}"
+                         ItemsSource="{Binding Items}"
+                         SelectionMode="Multiple"
+                         Padding="8,4"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         DoubleTapped="OnAssetDoubleTapped">
+                    <ListBox.Styles>
+                        <Style Selector="ListBox.tiles">
+                            <Setter Property="ItemTemplate" Value="{StaticResource TileTemplate}" />
+                            <Setter Property="ItemsPanel">
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </Setter>
+                        </Style>
+                        <Style Selector="ListBox.tiles ListBoxItem">
+                            <Setter Property="Padding" Value="5" />
+                            <Setter Property="Margin" Value="2" />
+                            <Setter Property="CornerRadius" Value="6" />
+                            <Setter Property="VerticalContentAlignment" Value="Top" />
+                        </Style>
+                        <Style Selector="ListBox.list">
+                            <Setter Property="ItemTemplate" Value="{StaticResource ListTemplate}" />
+                        </Style>
+                        <Style Selector="ListBox.columns">
+                            <Setter Property="ItemTemplate" Value="{StaticResource ColumnsTemplate}" />
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Open Actor Editor" Click="OnOpenActorEditor" />
+                            <MenuItem Header="Add to Scene" />
+                            <Separator />
+                            <MenuItem Header="Create">
+                                <MenuItem Header="Level" />
+                                <MenuItem Header="Actor Asset..." Click="OnCreateActorAsset" />
+                                <MenuItem Header="Prefab from Selected Actor" />
+                            </MenuItem>
+                            <MenuItem Header="Add / Import Content">
+                                <MenuItem Header="New Folder" />
+                                <MenuItem Header="Import Assets..." />
+                                <MenuItem Header="Add Actor to Scene"
+                                          ItemsSource="{x:Static scene:ActorKind.All}"
+                                          ItemTemplate="{StaticResource ActorKindTemplate}" />
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Header="Show in Explorer" />
+                            <MenuItem Header="Refresh" InputGesture="F5" />
+                            <MenuItem Header="Rename" />
+                            <MenuItem Header="Save All" />
+                            <Separator />
+                            <MenuItem Header="Copy" InputGesture="Ctrl+C" />
+                            <MenuItem Header="Paste" InputGesture="Ctrl+V" />
+                            <MenuItem Header="Duplicate" InputGesture="Ctrl+D" />
+                            <Separator />
+                            <MenuItem Header="Delete" InputGesture="Delete" Foreground="{StaticResource EditorDangerText}" />
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
+                </ListBox>
+            </Panel>
+        </DockPanel>
+    </Grid>
+</UserControl>

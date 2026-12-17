@@ -1,0 +1,29 @@
+<!-- Copyright (c) CreationArt. All Rights Reserved. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:styling="using:MortarEngine.Editor.Managed.Styling"
+             x:Class="MortarEngine.Editor.Managed.UI.Caption.DialogTitleBar">
+    <!-- The title bar of the smaller windows: their title, and a close button. -->
+    <Border Height="36"
+            Background="{StaticResource EditorTitleBar}"
+            BorderBrush="{StaticResource EditorBorderSubtle}"
+            BorderThickness="0,0,0,1">
+        <DockPanel>
+            <Button DockPanel.Dock="Right"
+                    Classes="caption caption-close"
+                    Width="46"
+                    Height="35"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    Click="OnClose"
+                    ToolTip.Tip="Close">
+                <styling:EditorIcon Glyph="Close" Size="11" />
+            </Button>
+            <Border x:Name="DragRegion" Background="Transparent">
+                <TextBlock Classes="heading"
+                           Text="{Binding $parent[Window].Title}"
+                           Margin="14,0" />
+            </Border>
+        </DockPanel>
+    </Border>
+</UserControl>

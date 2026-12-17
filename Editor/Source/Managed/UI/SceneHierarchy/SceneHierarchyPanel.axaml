@@ -1,0 +1,82 @@
+<!-- Copyright (c) CreationArt. All Rights Reserved. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:styling="using:MortarEngine.Editor.Managed.Styling"
+             xmlns:scene="using:MortarEngine.Editor.Managed.Scene"
+             xmlns:vm="using:MortarEngine.Editor.Managed.UI.SceneHierarchy"
+             x:DataType="vm:SceneHierarchyViewModel"
+             x:Class="MortarEngine.Editor.Managed.UI.SceneHierarchy.SceneHierarchyPanel">
+    <UserControl.Resources>
+        <DataTemplate x:Key="ActorKindTemplate" x:DataType="scene:ActorKind">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <styling:EditorIcon Image="{Binding Image}" Size="15" />
+                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Classes="panel-toolbar">
+            <DockPanel HorizontalSpacing="6">
+                <Button DockPanel.Dock="Left" Classes="accent" Padding="8,4">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <styling:EditorIcon Image="Editor/Generic/Plus.png" Size="11" />
+                        <TextBlock Text="Add" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedLeft"
+                                    ItemsSource="{x:Static scene:ActorKind.All}"
+                                    ItemTemplate="{StaticResource ActorKindTemplate}" />
+                    </Button.Flyout>
+                </Button>
+                <TextBox PlaceholderText="Search actors..." />
+            </DockPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Bottom"
+                Background="{StaticResource EditorPropertyField}"
+                Padding="8,3">
+            <TextBlock Classes="muted" FontSize="11" Text="{Binding CountText}" />
+        </Border>
+
+        <Panel>
+            <TextBlock Classes="muted"
+                       Text="No scene"
+                       HorizontalAlignment="Center"
+                       Margin="0,24"
+                       IsVisible="{Binding !HasActors}" />
+            <TreeView ItemsSource="{Binding Actors}"
+                      SelectedItem="{Binding SelectedActor}"
+                      SelectionMode="Multiple"
+                      Margin="4,4"
+                      IsVisible="{Binding HasActors}">
+                <TreeView.Styles>
+                    <Style Selector="TreeViewItem">
+                        <Setter Property="IsExpanded" Value="True" />
+                    </Style>
+                </TreeView.Styles>
+                <TreeView.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Rename" InputGesture="F2" />
+                        <MenuItem Header="Unparent All" />
+                        <MenuItem Header="Duplicate" />
+                        <Separator />
+                        <MenuItem Header="Create"
+                                  ItemsSource="{x:Static scene:ActorKind.All}"
+                                  ItemTemplate="{StaticResource ActorKindTemplate}" />
+                        <Separator />
+                        <MenuItem Header="Delete" InputGesture="Delete" Foreground="{StaticResource EditorDangerText}" />
+                    </ContextMenu>
+                </TreeView.ContextMenu>
+                <TreeView.ItemTemplate>
+                    <TreeDataTemplate x:DataType="scene:SceneActor" ItemsSource="{Binding Children}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <styling:EditorIcon Image="{Binding Kind.Image}" Size="15" />
+                            <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </TreeDataTemplate>
+                </TreeView.ItemTemplate>
+            </TreeView>
+        </Panel>
+    </DockPanel>
+</UserControl>

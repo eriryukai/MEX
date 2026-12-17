@@ -1,0 +1,45 @@
+<!-- Copyright (c) CreationArt. All Rights Reserved. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:cap="using:MortarEngine.Editor.Managed.UI.Caption"
+        xmlns:styling="using:MortarEngine.Editor.Managed.Styling"
+        xmlns:details="using:MortarEngine.Editor.Managed.UI.Details"
+        xmlns:hierarchy="using:MortarEngine.Editor.Managed.UI.SceneHierarchy"
+        xmlns:viewport="using:MortarEngine.Editor.Managed.UI.Viewport"
+        xmlns:vm="using:MortarEngine.Editor.Managed.UI.ActorAssets"
+        x:DataType="vm:ActorAssetEditorViewModel"
+        x:Class="MortarEngine.Editor.Managed.UI.ActorAssets.ActorAssetEditorWindow"
+        Title="{Binding Title}"
+        Width="1260"
+        Height="760"
+        MinWidth="900"
+        MinHeight="560"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        UseLayoutRounding="True"
+        Background="{StaticResource EditorWindowBackground}"
+        WindowDecorations="BorderOnly">
+    <!-- UI only: the editor's own panels around one actor asset. -->
+    <DockPanel>
+        <cap:DialogTitleBar DockPanel.Dock="Top" />
+        <Border DockPanel.Dock="Top" Classes="panel-toolbar" Padding="10,6">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="accent" Content="Save Actor Asset" />
+                    <Button Content="Close" IsCancel="True" Click="OnClose" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <styling:EditorIcon Image="Editor/ContentBrowser/Prefab.png" Size="18" />
+                    <TextBlock Classes="heading" Text="{Binding AssetName}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <Grid ColumnDefinitions="260,4,*,4,330">
+            <hierarchy:SceneHierarchyPanel DataContext="{Binding Hierarchy}" />
+            <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+            <viewport:ViewportPanel Grid.Column="2" DataContext="{Binding Viewport}" />
+            <GridSplitter Grid.Column="3" ResizeDirection="Columns" />
+            <details:DetailsPanel Grid.Column="4" DataContext="{Binding Details}" />
+        </Grid>
+    </DockPanel>
+</Window>

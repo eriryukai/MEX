@@ -1,0 +1,18 @@
+<!-- Copyright (c) CreationArt. All Rights Reserved. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MortarEngine.Editor.Managed.UI.Toolbar"
+             xmlns:styling="using:MortarEngine.Editor.Managed.Styling"
+             x:DataType="vm:TransportViewModel"
+             x:Class="MortarEngine.Editor.Managed.UI.Toolbar.TransportControls">
+    <Button Classes="toolbar"
+            VerticalAlignment="Center"
+            Cursor="Hand"
+            Command="{Binding ToggleCommand}"
+            ToolTip.Tip="{Binding ToolTip}">
+        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <styling:EditorIcon Image="{Binding Icon}" Size="14" />
+            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+        </StackPanel>
+    </Button>
+</UserControl>

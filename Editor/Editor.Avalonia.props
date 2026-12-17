@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <!-- A window without a parameterless constructor: the editor makes every window itself, so that is fine. -->
+    <NoWarn>$(NoWarn);AVLN3001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaXaml Include="$(MSBuildThisFileDirectory)Source\**\*.axaml"
+                  Link="%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="$(MSBuildThisFileDirectory)Resources\**\*"
+          Link="Resources\%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

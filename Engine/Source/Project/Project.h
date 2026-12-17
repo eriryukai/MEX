@@ -26,6 +26,7 @@ public:
 	~Project();
 
 	const ProjectConfig& GetConfig() const { return m_Config; }
+	ProjectConfig& GetConfig() { return m_Config; }
 
 	static std::shared_ptr<Project> GetActive() { return s_ActiveProject; }
 	static void SetActive(std::shared_ptr<Project> project);

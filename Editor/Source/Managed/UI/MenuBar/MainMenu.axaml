@@ -1,0 +1,44 @@
+<!-- Copyright (c) CreationArt. All Rights Reserved. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:styling="using:MortarEngine.Editor.Managed.Styling"
+             xmlns:vm="using:MortarEngine.Editor.Managed.UI.TitleBar"
+             x:DataType="vm:TitleBarViewModel"
+             x:Class="MortarEngine.Editor.Managed.UI.MenuBar.MainMenu">
+    <Menu VerticalAlignment="Center">
+        <MenuItem Header="_File">
+            <MenuItem Header="Save Scene" InputGesture="Ctrl+S">
+                <MenuItem.Icon>
+                    <styling:EditorIcon Glyph="Save" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="Save All">
+                <MenuItem.Icon>
+                    <styling:EditorIcon Glyph="SaveAll" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <Separator />
+            <MenuItem Header="Project Settings..." Click="OnProjectSettings">
+                <MenuItem.Icon>
+                    <styling:EditorIcon Glyph="Settings" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="Editor Settings..." Click="OnEditorSettings">
+                <MenuItem.Icon>
+                    <styling:EditorIcon Glyph="Settings" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <Separator />
+            <MenuItem Header="Switch Project..." Click="OnSwitchProject">
+                <MenuItem.Icon>
+                    <styling:EditorIcon Glyph="FolderOpen" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="Exit" Click="OnExit">
+                <MenuItem.Icon>
+                    <styling:EditorIcon Glyph="Close" />
+                </MenuItem.Icon>
+            </MenuItem>
+        </MenuItem>
+    </Menu>
+</UserControl>

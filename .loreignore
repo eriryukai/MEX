@@ -15,6 +15,9 @@ imgui.ini
 /packages/
 /Engine/Binaries/
 /Engine/intermediate/
+/Editor/Binaries/
+/Editor/Intermediate/
+/Editor/Interop/Intermediate/
 /Engine/Shaders/bin/
 /Engine/Shaders/obj/
 /Engine/ThirdParty/**/bin/

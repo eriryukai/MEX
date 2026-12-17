@@ -1,0 +1,49 @@
+<!-- Copyright (c) CreationArt. All Rights Reserved. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:cap="using:MortarEngine.Editor.Managed.UI.Caption"
+        xmlns:styling="using:MortarEngine.Editor.Managed.Styling"
+        xmlns:scene="using:MortarEngine.Editor.Managed.Scene"
+        x:Class="MortarEngine.Editor.Managed.UI.ActorAssets.ActorClassBrowserWindow"
+        Title="Create Actor Asset"
+        Width="520"
+        Height="560"
+        MinWidth="440"
+        MinHeight="420"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        UseLayoutRounding="True"
+        Background="{StaticResource EditorWindowBackground}"
+        WindowDecorations="BorderOnly">
+    <!-- UI only: Create makes nothing yet. -->
+    <DockPanel>
+        <cap:DialogTitleBar DockPanel.Dock="Top" />
+        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10" Margin="18,14,18,18">
+            <TextBlock Classes="label"
+                       TextWrapping="Wrap"
+                       Text="Choose a native actor class, or derive from an existing actor asset." />
+            <TextBox Grid.Row="1" Text="NewActor" PlaceholderText="Actor asset name" />
+            <Border Grid.Row="2" Classes="card" Padding="6">
+                <TreeView ItemsSource="{x:Static scene:ActorClass.All}">
+                    <TreeView.Styles>
+                        <Style Selector="TreeViewItem">
+                            <Setter Property="IsExpanded" Value="True" />
+                        </Style>
+                    </TreeView.Styles>
+                    <TreeView.ItemTemplate>
+                        <TreeDataTemplate x:DataType="scene:ActorClass" ItemsSource="{Binding Children}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <styling:EditorIcon Image="{Binding Image}" Size="15" />
+                                <TextBlock Classes="label" Text="{Binding Name}" />
+                            </StackPanel>
+                        </TreeDataTemplate>
+                    </TreeView.ItemTemplate>
+                </TreeView>
+            </Border>
+            <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Classes="accent" Content="Create" Padding="18,6" IsDefault="True" Click="OnClose" />
+                <Button Content="Cancel" Padding="18,6" IsCancel="True" Click="OnClose" />
+            </StackPanel>
+        </Grid>
+    </DockPanel>
+</Window>
